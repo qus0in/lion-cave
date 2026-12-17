@@ -245,7 +245,7 @@ src/main/resources/
 
 - 템플릿 내 모든 고정 문구는 `#{...}` 표현식으로 조회합니다([ADR-0010](./adr/0010-externalized-configuration-and-thymeleaf-i18n.md)).
 - 키 네이밍 컨벤션:
-  - `app.*`: 브랜드명, 공통 타이틀 (`app.name`, `app.tagline`)
+  - `app.*`: 브랜드명, 문서 타이틀, Open Graph 메타 문구 (`app.name`, `app.title`, `app.og.title`, `app.og.description`)
   - `ui.nav.*`: 상단 네비게이션 (`ui.nav.lounge`, `ui.nav.profile`, `ui.nav.logout`)
   - `ui.auth.*`: 로그인·회원가입 폼 라벨, 버튼, 중복 로그인 만료 안내 (`ui.auth.duplicate-login`)
   - `ui.lounge.*`: 채팅 입력 플레이스홀더, 연결 상태 배지, 빈 화면 안내
