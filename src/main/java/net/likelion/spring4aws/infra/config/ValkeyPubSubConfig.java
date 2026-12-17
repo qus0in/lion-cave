@@ -2,6 +2,7 @@ package net.likelion.spring4aws.infra.config;
 
 import lombok.RequiredArgsConstructor;
 import net.likelion.spring4aws.infra.config.properties.AppChatProperties;
+import net.likelion.spring4aws.infra.messaging.ValkeyChatMessageListener;
 import net.likelion.spring4aws.infra.security.ValkeySessionEvictionListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,14 +19,17 @@ public class ValkeyPubSubConfig {
     private final AppChatProperties chatProperties;
 
     @Bean
-    public RedisMessageListenerContainer sessionEvictionListenerContainer(
+    public RedisMessageListenerContainer valkeyPubSubListenerContainer(
             RedisConnectionFactory connectionFactory,
-            ValkeySessionEvictionListener listener
+            ValkeySessionEvictionListener sessionEvictionListener,
+            ValkeyChatMessageListener chatMessageListener
     ) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
-        container.addMessageListener(listener.listenerAdapter(),
+        container.addMessageListener(sessionEvictionListener.listenerAdapter(),
                 new ChannelTopic(chatProperties.sessionEvictedChannel()));
+        container.addMessageListener(chatMessageListener.listenerAdapter(),
+                new ChannelTopic(chatProperties.loungeChannel()));
         return container;
     }
 }

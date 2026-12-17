@@ -2,27 +2,54 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/base :: layout(#{ui.lounge.title}, ~{::section})}">
 <body>
-<section class="center-stage">
-    <div class="surface-card center-stage__card">
-        <span class="status-pill status-pill--success">
-            <z-icon class="icon-inline" icon="shield-check" size="16" stroke-width="2" decorative></z-icon>
-            <span th:text="#{ui.lounge.session-active}"></span>
-        </span>
-        <div class="avatar-stage">
-            <span th:replace="~{components/avatar :: avatar(${profile.username}, ${profile.avatarUrl}, 'md', true)}"></span>
-            <div class="avatar-stage__meta">
-                <h1 class="page-title">
-                    <span th:text="${profile.username}"></span><span th:text="#{ui.lounge.welcome}"></span>
-                </h1>
+<section class="lounge-stage"
+         data-chat-lounge
+         data-stream-endpoint="/api/chat/stream"
+         data-messages-endpoint="/api/chat/messages"
+         data-duplicate-redirect="/login?reason=duplicate_login"
+         th:attr="data-current-member-id=${profile.memberId},
+                  data-max-length=${maxMessageLength},
+                  data-next-before-id=${initialHistory.hasMore ? initialHistory.nextBeforeId : null},
+                  data-msg-sending=#{ui.lounge.composer.sending},
+                  data-msg-loading-more=#{ui.lounge.loading-more},
+                  data-msg-network=#{ui.auth.error.network}">
+    <div class="lounge-panel">
+        <div class="lounge-header">
+            <div class="lounge-header__title-group">
+                <h1 class="page-title" th:text="#{ui.lounge.title}">공용 라운지</h1>
+                <p class="page-description" th:text="#{ui.lounge.subtitle}"></p>
+            </div>
+            <div class="lounge-header__meta">
+                <span th:replace="~{components/status-badge :: sseStatus}"></span>
+                <span class="status-pill status-pill--info">
+                    <z-icon class="icon-inline" icon="users" size="16" stroke-width="2" decorative></z-icon>
+                    <span data-online-count>1</span>
+                    <span th:text="#{ui.lounge.online-suffix}"></span>
+                </span>
             </div>
         </div>
-        <p class="page-description" th:text="#{ui.lounge.preview.desc}"></p>
-        <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/profile}">
-                <z-icon class="icon-inline" icon="image" size="18" stroke-width="2" decorative></z-icon>
-                <span th:text="#{ui.nav.profile}"></span>
-            </a>
+
+        <div class="lounge-messages" data-chat-messages>
+            <div class="lounge-load-more"
+                 data-load-more-wrap
+                 th:classappend="${!initialHistory.hasMore} ? ' is-hidden' : ''">
+                <button type="button" class="btn btn--neutral" data-load-more-btn>
+                    <z-icon class="icon-inline" icon="history" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.lounge.load-more}"></span>
+                </button>
+            </div>
+
+            <p class="lounge-empty"
+               data-chat-empty
+               th:classappend="${!#lists.isEmpty(initialHistory.messages)} ? ' is-hidden' : ''"
+               th:text="#{ui.lounge.empty}"></p>
+
+            <th:block th:each="msg : ${initialHistory.messages}">
+                <article th:replace="~{components/chat-message :: item(${msg}, ${profile.memberId})}"></article>
+            </th:block>
         </div>
+
+        <form th:replace="~{components/chat-composer :: composer(${maxMessageLength})}"></form>
     </div>
 </section>
 </body>

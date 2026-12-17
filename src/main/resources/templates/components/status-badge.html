@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span class="status-pill status-pill--warning"
+      th:fragment="sseStatus"
+      data-sse-status
+      th:attr="data-label-connected=#{ui.lounge.status.connected},
+               data-label-reconnecting=#{ui.lounge.status.reconnecting},
+               data-label-offline=#{ui.lounge.status.offline}">
+    <z-icon class="icon-inline" data-sse-status-icon icon="refresh-cw" size="16" stroke-width="2" decorative></z-icon>
+    <span data-sse-status-text th:text="#{ui.lounge.status.reconnecting}">재연결 중</span>
+</span>
+</body>
+</html>

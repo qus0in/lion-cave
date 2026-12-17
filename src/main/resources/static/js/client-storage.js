@@ -2,6 +2,7 @@
     const IDB_NAME = "sajagul_client_db";
     const IDB_VERSION = 1;
     const CHAT_CACHE_STORE = "chat_messages";
+    const MAX_CACHED_MESSAGES = 200;
 
     const memoryFallback = new Map();
 
@@ -53,6 +54,60 @@
         request.onerror = () => reject(request.error);
     });
 
+    const saveChatMessages = async (messages) => {
+        if (!Array.isArray(messages) || messages.length === 0) {
+            return;
+        }
+        try {
+            const db = await openDb();
+            if (!db) {
+                return;
+            }
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(CHAT_CACHE_STORE, "readwrite");
+                const store = tx.objectStore(CHAT_CACHE_STORE);
+                for (const msg of messages) {
+                    if (msg && msg.id != null) {
+                        store.put(msg);
+                    }
+                }
+                const keysReq = store.getAllKeys();
+                keysReq.onsuccess = () => {
+                    const keys = (keysReq.result || []).sort((a, b) => Number(a) - Number(b));
+                    const overflow = keys.length - MAX_CACHED_MESSAGES;
+                    for (let i = 0; i < overflow; i += 1) {
+                        store.delete(keys[i]);
+                    }
+                };
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        } catch (_err) {
+            // IndexedDB unavailable in restricted browsing modes.
+        }
+    };
+
+    const loadRecentChatMessages = async (limit = 30) => {
+        try {
+            const db = await openDb();
+            if (!db) {
+                return [];
+            }
+            const all = await new Promise((resolve, reject) => {
+                const tx = db.transaction(CHAT_CACHE_STORE, "readonly");
+                const req = tx.objectStore(CHAT_CACHE_STORE).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            all.sort((a, b) => Number(a.id) - Number(b.id));
+            return all.slice(-limit);
+        } catch (_err) {
+            return [];
+        }
+    };
+
     const clearChatCache = async () => {
         try {
             const db = await openDb();
@@ -82,6 +137,11 @@
         prefs,
         session,
         openDb,
+        chatCache: Object.freeze({
+            saveMessages: saveChatMessages,
+            loadRecent: loadRecentChatMessages,
+            clear: clearChatCache
+        }),
         clearChatCache,
         clearSessionCaches
     });

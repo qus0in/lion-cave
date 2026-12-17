@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<form class="chat-composer" th:fragment="composer(maxLength)" novalidate data-chat-form>
+    <div class="alert-banner alert-banner--danger is-hidden" role="alert" data-chat-error>
+        <z-icon class="icon-inline" icon="shield-alert" size="20" stroke-width="2" decorative></z-icon>
+        <span data-chat-error-text></span>
+    </div>
+    <div class="chat-composer__row">
+        <textarea class="chat-composer__textarea"
+                  name="content"
+                  rows="2"
+                  data-chat-input
+                  th:attr="maxlength=${maxLength},placeholder=#{ui.lounge.composer.placeholder}"></textarea>
+        <button type="submit" class="btn btn--primary" data-chat-send>
+            <z-icon class="icon-inline" icon="send" size="18" stroke-width="2" decorative></z-icon>
+            <span data-chat-send-label th:text="#{ui.lounge.composer.send}">전송</span>
+        </button>
+    </div>
+    <div class="chat-composer__footer">
+        <span th:text="#{ui.lounge.session-active}"></span>
+        <span data-chat-char-count th:text="|0 / ${maxLength}|">0 / 1000</span>
+    </div>
+</form>
+</body>
+</html>

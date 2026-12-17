@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="item(msg, currentMemberId)"
+         th:class="${msg.senderId == currentMemberId} ? 'chat-msg chat-msg--mine' : 'chat-msg'"
+         th:attr="data-message-id=${msg.id}">
+    <span th:replace="~{components/avatar :: avatar(${msg.senderUsername}, ${msg.senderAvatarUrl}, 'sm', false)}"></span>
+    <div class="chat-msg__body">
+        <div class="chat-msg__meta">
+            <span class="chat-msg__author" th:text="${msg.senderUsername}">user</span>
+            <time class="chat-msg__time"
+                  th:text="${#temporals.format(msg.createdAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'HH:mm')}">00:00</time>
+        </div>
+        <p class="chat-msg__bubble" th:text="${msg.content}">message</p>
+    </div>
+</article>
+</body>
+</html>
