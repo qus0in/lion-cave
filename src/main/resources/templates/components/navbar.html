@@ -8,6 +8,15 @@
             <span th:text="#{app.name}">사자굴</span>
         </a>
         <nav class="app-nav__links">
+            <button type="button"
+                    class="btn btn--ghost"
+                    data-theme-toggle
+                    th:aria-label="#{ui.theme.label}"
+                    th:attr="data-label-system=#{ui.theme.system},data-label-light=#{ui.theme.light},data-label-dark=#{ui.theme.dark}">
+                <z-icon class="icon-inline" data-theme-icon icon="monitor" size="18" stroke-width="2" decorative></z-icon>
+                <span data-theme-label th:text="#{ui.theme.system}">시스템</span>
+            </button>
+
             <a class="app-nav__link" sec:authorize="isAnonymous()" th:href="@{/login}">
                 <z-icon class="icon-inline" icon="log-in" size="18" stroke-width="2" decorative></z-icon>
                 <span th:text="#{ui.nav.login}">로그인</span>
@@ -21,14 +30,10 @@
                 <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
                 <span th:text="#{ui.nav.lounge}">라운지</span>
             </a>
-            <a class="app-nav__link" sec:authorize="isAuthenticated()" th:href="@{/profile}">
-                <z-icon class="icon-inline" icon="image" size="18" stroke-width="2" decorative></z-icon>
-                <span th:text="#{ui.nav.profile}">아바타 설정</span>
-            </a>
-            <span class="nav-user-pill" sec:authorize="isAuthenticated()">
-                <z-icon class="icon-inline" icon="user" size="16" stroke-width="2" decorative></z-icon>
+            <a class="nav-user-pill" sec:authorize="isAuthenticated()" th:href="@{/profile}">
+                <span th:replace="~{components/avatar :: avatar(${currentProfile != null ? currentProfile.username : #authentication.principal.username}, ${currentProfile != null ? currentProfile.avatarUrl : null}, 'sm', true)}"></span>
                 <span sec:authentication="principal.username">user</span>
-            </span>
+            </a>
             <button type="button"
                     class="btn btn--ghost"
                     sec:authorize="isAuthenticated()"

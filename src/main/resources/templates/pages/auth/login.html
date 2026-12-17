@@ -14,6 +14,11 @@
         <div th:if="${duplicateLoginWarning}"
              th:replace="~{components/alert :: banner('warning', 'triangle-alert', #{ui.auth.duplicate-login})}"></div>
 
+        <div class="alert-banner alert-banner--info is-hidden" role="status" data-cookie-blocked-banner>
+            <z-icon class="icon-inline" icon="triangle-alert" size="20" stroke-width="2" decorative></z-icon>
+            <span th:text="#{ui.auth.cookie-blocked}"></span>
+        </div>
+
         <div class="alert-banner alert-banner--danger is-hidden" role="alert" data-form-error>
             <z-icon class="icon-inline" icon="shield-alert" size="20" stroke-width="2" decorative></z-icon>
             <span data-form-error-text></span>

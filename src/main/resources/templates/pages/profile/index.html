@@ -3,19 +3,70 @@
       th:replace="~{layouts/base :: layout(#{ui.profile.title}, ~{::section})}">
 <body>
 <section class="center-stage">
-    <div class="surface-card center-stage__card">
+    <div class="surface-card center-stage__card"
+         data-avatar-uploader
+         data-upload-endpoint="/api/members/me/avatar"
+         data-reset-endpoint="/api/members/me/avatar"
+         th:attr="data-max-size-bytes=${avatarMaxSizeBytes},
+                  data-allowed-mimes=${avatarAcceptMime},
+                  data-msg-uploading=#{ui.profile.uploading},
+                  data-msg-upload-success=#{ui.profile.upload-success},
+                  data-msg-reset-success=#{ui.profile.reset-success},
+                  data-msg-no-file=#{ui.profile.no-file},
+                  data-msg-too-large=#{ui.profile.client-too-large},
+                  data-msg-invalid-type=#{ui.profile.client-invalid-type},
+                  data-msg-network=#{ui.auth.error.network}">
         <span class="status-pill status-pill--info">
-            <z-icon class="icon-inline" icon="user" size="16" stroke-width="2" decorative></z-icon>
-            <span th:text="${currentUser.username}"></span>
+            <z-icon class="icon-inline" icon="image" size="16" stroke-width="2" decorative></z-icon>
+            <span th:text="#{ui.nav.profile}"></span>
         </span>
         <h1 class="page-title" th:text="#{ui.profile.title}"></h1>
-        <p class="page-description" th:text="#{ui.profile.preview.desc}"></p>
-        <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/lounge}">
-                <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
-                <span th:text="#{ui.nav.lounge}"></span>
-            </a>
+        <p class="page-description" th:text="#{ui.profile.subtitle}"></p>
+
+        <div class="alert-banner is-hidden" role="status" data-avatar-feedback>
+            <z-icon class="icon-inline" data-avatar-feedback-icon icon="shield-check" size="20" stroke-width="2" decorative></z-icon>
+            <span data-avatar-feedback-text></span>
         </div>
+
+        <div class="avatar-stage">
+            <div data-avatar-preview>
+                <span th:replace="~{components/avatar :: avatar(${profile.username}, ${profile.avatarUrl}, 'lg', true)}"></span>
+            </div>
+            <div class="avatar-stage__meta">
+                <p class="feature-item__title" th:text="${profile.username}"></p>
+                <p class="feature-item__desc" th:text="#{ui.lounge.session-active}"></p>
+            </div>
+        </div>
+
+        <form class="app-form" novalidate data-avatar-form>
+            <div class="file-input-control">
+                <label class="form-label" for="avatar-file-input">
+                    <z-icon class="icon-inline" icon="upload" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.profile.select-file}"></span>
+                </label>
+                <input id="avatar-file-input"
+                       name="file"
+                       type="file"
+                       class="file-input-native"
+                       data-avatar-input
+                       th:attr="accept=${avatarAcceptMime}">
+            </div>
+
+            <div class="action-row">
+                <button type="submit" class="btn btn--primary" data-avatar-submit>
+                    <z-icon class="icon-inline" icon="upload" size="18" stroke-width="2" decorative></z-icon>
+                    <span data-avatar-submit-label th:text="#{ui.profile.upload}"></span>
+                </button>
+                <button type="button" class="btn btn--danger-outline" data-avatar-reset>
+                    <z-icon class="icon-inline" icon="trash-2" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.profile.reset}"></span>
+                </button>
+                <a class="btn btn--neutral" th:href="@{/lounge}">
+                    <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.nav.lounge}"></span>
+                </a>
+            </div>
+        </form>
     </div>
 </section>
 </body>

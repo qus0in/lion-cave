@@ -1,5 +1,12 @@
 (() => {
     const initAuthForms = () => {
+        if (window.appHttp && !window.appHttp.cookiesEnabled()) {
+            const cookieWarning = document.querySelector("[data-cookie-blocked-banner]");
+            if (cookieWarning) {
+                cookieWarning.classList.remove("is-hidden");
+            }
+        }
+
         const forms = document.querySelectorAll("[data-auth-form]");
         for (const form of forms) {
             form.addEventListener("submit", async (event) => {
@@ -75,6 +82,9 @@
             });
 
             if (result.ok) {
+                if (result.data && result.data.accessToken) {
+                    window.appHttp.storeBearerToken(result.data.accessToken);
+                }
                 window.location.assign(redirectTarget);
                 return;
             }

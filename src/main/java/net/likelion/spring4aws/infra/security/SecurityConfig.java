@@ -1,12 +1,15 @@
 package net.likelion.spring4aws.infra.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import net.likelion.spring4aws.app.auth.AuthCookieFactory;
 import net.likelion.spring4aws.domain.port.ActiveSessionPort;
 import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
+import net.likelion.spring4aws.infra.config.properties.AppJwtProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -17,6 +20,8 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.util.StringUtils;
 
 @Configuration
 @EnableWebSecurity
@@ -35,17 +40,19 @@ public class SecurityConfig {
             "form-action 'self'"
     );
 
+    private static final String AUTH_TRANSPORT_HEADER = "X-Auth-Transport";
+    private static final String TRANSPORT_BEARER = "bearer";
+
     private final ProblemDetailAuthenticationEntryPoint authenticationEntryPoint;
     private final ProblemDetailAccessDeniedHandler accessDeniedHandler;
     private final AppCookieProperties cookieProperties;
+    private final AppJwtProperties jwtProperties;
     private final TokenProviderPort tokenProviderPort;
     private final ActiveSessionPort activeSessionPort;
     private final AuthCookieFactory authCookieFactory;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Instantiate Security-only filters directly (not as @Bean) so Spring Boot does not
-        // auto-register them into the Servlet container filter chain as well.
         JwtCookieAuthenticationFilter jwtCookieAuthenticationFilter = new JwtCookieAuthenticationFilter(
                 tokenProviderPort,
                 activeSessionPort,
@@ -64,6 +71,8 @@ public class SecurityConfig {
         CsrfTokenRequestAttributeHandler csrfRequestHandler = new CsrfTokenRequestAttributeHandler();
         csrfRequestHandler.setCsrfRequestAttributeName(null);
 
+        RequestMatcher bearerFallbackCsrfBypass = this::isBearerFallbackRequest;
+
         return http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(httpBasic -> httpBasic.disable())
@@ -79,11 +88,13 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfRequestHandler)
                         .ignoringRequestMatchers("/h2-console/**")
+                        .ignoringRequestMatchers(bearerFallbackCsrfBypass)
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/local-storage/**").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/login",
@@ -104,5 +115,21 @@ public class SecurityConfig {
                 .addFilterBefore(jwtCookieAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(csrfCookieEagerFilter, CsrfFilter.class)
                 .build();
+    }
+
+    private boolean isBearerFallbackRequest(HttpServletRequest request) {
+        if (!jwtProperties.allowBearerFallback()) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        if (uri == null || !uri.startsWith("/api/")) {
+            return false;
+        }
+        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
+            return true;
+        }
+        boolean isAuthEntrypoint = "/api/auth/login".equals(uri) || "/api/auth/signup".equals(uri);
+        return isAuthEntrypoint && TRANSPORT_BEARER.equalsIgnoreCase(request.getHeader(AUTH_TRANSPORT_HEADER));
     }
 }

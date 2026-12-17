@@ -6,6 +6,8 @@
 }
 
 :root {
+    color-scheme: light;
+
     /* Typography (Minimum 18px for WindowsKorean legibility) */
     --font-sans: 'WindowsKorean', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -16,7 +18,7 @@
     --font-size-title-mobile: 24px;
     --font-size-display: 40px;
 
-    /* Neutral-first Core (85-90% UI surface) */
+    /* Neutral-first Core (Light) */
     --color-bg-canvas: #F7F7F8;
     --color-bg-surface: #FFFFFF;
     --color-bg-subtle: #EFEFF1;
@@ -27,16 +29,19 @@
     --color-ink-muted: #52525B;
     --color-ink-subtle: #71717A;
 
-    /* Coolors Accent & Semantic Tokens (10-15% emphasis) */
+    /* Coolors Accent & Semantic Tokens (Light) */
     --color-accent-primary: #540D6E;
     --color-accent-primary-hover: #420A57;
     --color-accent-primary-soft: #F5EDF8;
+    --color-accent-primary-ink: #540D6E;
     --color-semantic-danger: #EE4266;
     --color-semantic-danger-soft: #FDF2F4;
     --color-semantic-warning: #FFD23F;
     --color-semantic-warning-soft: #FFFBEB;
+    --color-semantic-warning-ink: #18181B;
     --color-semantic-info: #3BCEAC;
     --color-semantic-info-soft: #ECFAF6;
+    --color-semantic-info-ink: #18181B;
     --color-semantic-success: #0EAD69;
     --color-semantic-success-soft: #ECFDF5;
 
@@ -47,4 +52,37 @@
     --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.05), 0 8px 24px rgba(24, 24, 27, 0.04);
     --max-width-shell: 64rem;
     --navbar-height: 3.75rem;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Neutral-first Core (Dark) */
+    --color-bg-canvas: #0F0F12;
+    --color-bg-surface: #18181B;
+    --color-bg-subtle: #232329;
+    --color-border-subtle: #2E2E36;
+    --color-border-strong: #3F3F4A;
+    --color-ink-strong: #F4F4F5;
+    --color-ink-default: #E4E4E7;
+    --color-ink-muted: #A1A1AA;
+    --color-ink-subtle: #71717A;
+
+    /* Coolors Accent & Semantic Tokens (Dark-accessible contrast) */
+    --color-accent-primary: #7B2CBF;
+    --color-accent-primary-hover: #9D4EDD;
+    --color-accent-primary-soft: #2A1638;
+    --color-accent-primary-ink: #E0AAFF;
+    --color-semantic-danger: #FF5C7C;
+    --color-semantic-danger-soft: #33131B;
+    --color-semantic-warning: #FFD23F;
+    --color-semantic-warning-soft: #2E250B;
+    --color-semantic-warning-ink: #FFE58F;
+    --color-semantic-info: #3BCEAC;
+    --color-semantic-info-soft: #102B25;
+    --color-semantic-info-ink: #7EEAD0;
+    --color-semantic-success: #1BD483;
+    --color-semantic-success-soft: #0F2B1F;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.28);
 }

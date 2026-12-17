@@ -7,7 +7,7 @@
 | 번호 | 제목 | 상태 | 작성일 |
 | --- | --- | --- | --- |
 | [ADR-0001](./0001-use-openfeign-querydsl.md) | 동적 JPA 쿼리 처리를 위해 OpenFeign QueryDSL 도입 예정 | Accepted | 2026-12-17 |
-| [ADR-0002](./0002-use-spring-cloud-aws-starter-s3.md) | AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입 예정 | Accepted (0.3.0 도입 예정) | 2026-12-17 |
+| [ADR-0002](./0002-use-spring-cloud-aws-starter-s3.md) | AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입 예정 | Accepted | 2026-12-17 |
 | [ADR-0003](./0003-use-0build-dev.md) | 서버 사이드 렌더링 UI 구성을 위해 0build (`0build.dev`) 도입 예정 | Accepted (적용 중) | 2026-12-17 |
 | [ADR-0004](./0004-layered-architecture-ui-app-domain-infra.md) | `ui.app.domain.infra` 4-레이어 아키텍처 및 로컬/운영 어댑터 분리 | Accepted | 2026-12-17 |
 | [ADR-0005](./0005-stateless-jwt-httponly-cookie-auth.md) | 간편 가입(`username`/`password`) 및 HttpOnly Cookie 기반 무상태 JWT 인증 | Accepted | 2026-12-17 |
@@ -20,12 +20,12 @@
 | [ADR-0012](./0012-observability-actuator-logback-and-di-convention.md) | Actuator 헬스체크, SLF4J/Logback 로깅 및 `@RequiredArgsConstructor` 생성자 주입 컨벤션 | Accepted | 2026-12-17 |
 | [ADR-0013](./0013-use-amazon-corretto-21-on-graviton2.md) | AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일 | Accepted | 2026-12-17 |
 | [ADR-0014](./0014-password-hashing-delegating-bcrypt-argon2.md) | `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략 | Accepted | 2026-12-17 |
-| [ADR-0015](./0015-theme-and-browser-storage-strategy.md) | 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담 | Accepted (도입 예정) | 2026-12-17 |
-| [ADR-0016](./0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md) | 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백) | Accepted (도입 예정) | 2026-12-17 |
+| [ADR-0015](./0015-theme-and-browser-storage-strategy.md) | 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담 | Accepted (IndexedDB 채팅 캐시는 0.4.0 연계) | 2026-12-17 |
+| [ADR-0016](./0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md) | 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백) | Accepted (fetch SSE 폴백은 0.4.0 연계) | 2026-12-17 |
 | [ADR-0013](./0013-use-amazon-corretto-21-on-graviton2.md) | AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일 | Accepted | 2026-12-17 |
 | [ADR-0014](./0014-password-hashing-delegating-bcrypt-argon2.md) | `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략 | Accepted | 2026-12-17 |
-| [ADR-0015](./0015-theme-and-browser-storage-strategy.md) | 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담 | Accepted (도입 예정) | 2026-12-17 |
-| [ADR-0016](./0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md) | 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백) | Accepted (도입 예정) | 2026-12-17 |
+| [ADR-0015](./0015-theme-and-browser-storage-strategy.md) | 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담 | Accepted (IndexedDB 채팅 캐시는 0.4.0 연계) | 2026-12-17 |
+| [ADR-0016](./0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md) | 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백) | Accepted (fetch SSE 폴백은 0.4.0 연계) | 2026-12-17 |
 
 ## 상태 정의
 

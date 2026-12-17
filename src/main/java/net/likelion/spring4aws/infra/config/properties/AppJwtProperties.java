@@ -12,7 +12,8 @@ import org.springframework.validation.annotation.Validated;
 public record AppJwtProperties(
         @NotBlank String issuer,
         @NotBlank String secret,
-        @Min(60) long accessExpirationSeconds
+        @Min(60) long accessExpirationSeconds,
+        boolean allowBearerFallback
 ) {
 
     private static final int MIN_SECRET_BYTES = 32;

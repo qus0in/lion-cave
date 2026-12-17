@@ -8,6 +8,9 @@
                 button.disabled = true;
                 try {
                     await window.appHttp.requestJson(endpoint, { method: "POST" });
+                    if (window.appStorage) {
+                        await window.appStorage.clearSessionCaches();
+                    }
                 } finally {
                     window.location.assign(redirectTarget);
                 }

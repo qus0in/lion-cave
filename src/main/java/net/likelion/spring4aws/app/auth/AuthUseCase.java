@@ -83,13 +83,6 @@ public class AuthUseCase {
         log.info("Member logout memberId={} sessionCleared={}", memberId, cleared);
     }
 
-    @Transactional(readOnly = true)
-    public MemberProfileView getProfile(Long memberId) {
-        Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        return new MemberProfileView(member.getId(), member.getUsername(), member.getAvatarKey());
-    }
-
     private AuthResult issueSingleSession(Member member) {
         String newSessionId = UUID.randomUUID().toString();
         long ttlSeconds = tokenProviderPort.accessExpirationSeconds();

@@ -1,4 +1,6 @@
 (() => {
+    const PROBE_COOKIE = "sajagul_cookie_probe";
+
     const readCookie = (name) => {
         const prefix = `${name}=`;
         const parts = document.cookie ? document.cookie.split(";") : [];
@@ -9,6 +11,39 @@
             }
         }
         return null;
+    };
+
+    const probeCookiesEnabled = () => {
+        try {
+            document.cookie = `${PROBE_COOKIE}=1; path=/; SameSite=Lax`;
+            const enabled = readCookie(PROBE_COOKIE) === "1";
+            document.cookie = `${PROBE_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
+            return enabled;
+        } catch (_err) {
+            return false;
+        }
+    };
+
+    const cookiesEnabled = probeCookiesEnabled();
+    const getAuthTransport = () => (cookiesEnabled ? "cookie" : "bearer");
+
+    const getBearerToken = () => {
+        if (cookiesEnabled || !window.appStorage) {
+            return null;
+        }
+        return window.appStorage.session.get("bearerToken", null);
+    };
+
+    const storeBearerToken = (token) => {
+        if (!cookiesEnabled && window.appStorage && token) {
+            window.appStorage.session.set("bearerToken", token);
+        }
+    };
+
+    const clearBearerToken = () => {
+        if (window.appStorage) {
+            window.appStorage.session.remove("bearerToken");
+        }
     };
 
     const resolveCsrf = () => {
@@ -29,7 +64,13 @@
             headers.set("Content-Type", "application/json");
         }
 
-        if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+        const transport = getAuthTransport();
+        headers.set("X-Auth-Transport", transport);
+
+        const bearerToken = getBearerToken();
+        if (bearerToken) {
+            headers.set("Authorization", `Bearer ${bearerToken}`);
+        } else if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
             const { headerName, token } = resolveCsrf();
             if (headerName && token) {
                 headers.set(headerName, token);
@@ -47,6 +88,10 @@
         const isJson = contentType.includes("json");
         const payload = response.status === 204 || !isJson ? null : await response.json();
 
+        if (response.status === 401 && bearerToken) {
+            clearBearerToken();
+        }
+
         return {
             ok: response.ok,
             status: response.status,
@@ -54,5 +99,11 @@
         };
     };
 
-    window.appHttp = Object.freeze({ requestJson });
+    window.appHttp = Object.freeze({
+        requestJson,
+        getAuthTransport,
+        cookiesEnabled: () => cookiesEnabled,
+        storeBearerToken,
+        clearBearerToken
+    });
 })();

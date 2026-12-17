@@ -2,7 +2,6 @@ package net.likelion.spring4aws.smoke;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -66,7 +65,8 @@ class AuthFlowSmokeTest {
 
         // 3. Duplicate login from second device -> issues second cookie and evicts first session
         MvcResult secondLoginResult = mockMvc.perform(post("/api/auth/login")
-                        .with(csrf())
+                        .cookie(xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"smoke_lion\",\"password\":\"password123\"}"))
                 .andExpect(status().isOk())
@@ -98,7 +98,9 @@ class AuthFlowSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("smoke_lion"));
 
-        mockMvc.perform(post("/api/auth/logout").with(csrf()).cookie(secondSessionCookie))
+        mockMvc.perform(post("/api/auth/logout")
+                        .cookie(xsrfCookie, secondSessionCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/members/me").cookie(secondSessionCookie))

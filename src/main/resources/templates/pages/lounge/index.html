@@ -8,9 +8,14 @@
             <z-icon class="icon-inline" icon="shield-check" size="16" stroke-width="2" decorative></z-icon>
             <span th:text="#{ui.lounge.session-active}"></span>
         </span>
-        <h1 class="page-title">
-            <span th:text="${currentUser.username}"></span><span th:text="#{ui.lounge.welcome}"></span>
-        </h1>
+        <div class="avatar-stage">
+            <span th:replace="~{components/avatar :: avatar(${profile.username}, ${profile.avatarUrl}, 'md', true)}"></span>
+            <div class="avatar-stage__meta">
+                <h1 class="page-title">
+                    <span th:text="${profile.username}"></span><span th:text="#{ui.lounge.welcome}"></span>
+                </h1>
+            </div>
+        </div>
         <p class="page-description" th:text="#{ui.lounge.preview.desc}"></p>
         <div class="action-row">
             <a class="btn btn--primary" th:href="@{/profile}">

@@ -48,6 +48,7 @@ app:
     # No default here: prod must explicitly inject JWT_SECRET (fail-fast). Local default lives in application-local.yaml.
     secret: ${JWT_SECRET}
     access-expiration-seconds: ${JWT_ACCESS_EXPIRATION_SECONDS:3600}
+    allow-bearer-fallback: ${APP_JWT_ALLOW_BEARER_FALLBACK:true}
   cookie:
     name: ${AUTH_COOKIE_NAME:ACCESS_TOKEN}
     http-only: true
@@ -69,6 +70,17 @@ app:
     bucket: ${AWS_S3_BUCKET:}
     cloud-front-base-url: ${CLOUDFRONT_BASE_URL:}
     local-serve-path: ${APP_STORAGE_LOCAL_SERVE_PATH:/local-storage}
+  avatar:
+    max-size-bytes: ${APP_AVATAR_MAX_SIZE_BYTES:5242880}
+    allowed-content-types:
+      - image/jpeg
+      - image/png
+      - image/webp
+    allowed-extensions:
+      - jpg
+      - jpeg
+      - png
+      - webp
   chat:
     max-message-length: ${APP_CHAT_MAX_MESSAGE_LENGTH:1000}
     default-page-size: ${APP_CHAT_DEFAULT_PAGE_SIZE:30}

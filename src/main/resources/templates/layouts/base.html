@@ -16,6 +16,7 @@
     <meta name="twitter:description" th:content="#{app.og.description}">
     <title th:text="${pageTitle != null and !#strings.isEmpty(pageTitle)} ? |${pageTitle} · #{app.title}| : #{app.title}">사자굴 - 트렌드를 잡으려면 사자굴로!</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <script th:src="@{/js/theme-init.js}"></script>
     <link rel="stylesheet" th:if="${zeroBuildDistBaseUrl != null}"
           th:href="${zeroBuildDistBaseUrl + '/css/kit.min.css'}">
     <link rel="stylesheet" th:href="@{/css/tokens.css}">
@@ -34,8 +35,11 @@
         th:src="${zeroBuildDistBaseUrl + '/js/pack/icon.iife.js'}" defer></script>
 <script th:if="${zeroBuildDistBaseUrl != null}"
         th:src="${zeroBuildDistBaseUrl + '/js/pack/toast.iife.js'}" defer></script>
+<script th:src="@{/js/client-storage.js}" defer></script>
+<script th:src="@{/js/theme-toggle.js}" defer></script>
 <script th:src="@{/js/csrf.js}" defer></script>
 <script th:src="@{/js/navbar-actions.js}" defer></script>
 <script th:src="@{/js/auth-form.js}" defer></script>
+<script th:src="@{/js/avatar-uploader.js}" defer></script>
 </body>
 </html>

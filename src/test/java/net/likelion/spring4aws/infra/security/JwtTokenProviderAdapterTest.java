@@ -16,7 +16,8 @@ class JwtTokenProviderAdapterTest {
     private final AppJwtProperties props = new AppJwtProperties(
             "spring4aws",
             "0123456789abcdef0123456789abcdef",
-            3600
+            3600,
+            true
     );
 
     private final JwtTokenProviderAdapter adapter = new JwtTokenProviderAdapter(props);
@@ -43,7 +44,8 @@ class JwtTokenProviderAdapterTest {
         JwtTokenProviderAdapter otherKeyAdapter = new JwtTokenProviderAdapter(new AppJwtProperties(
                 "spring4aws",
                 "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
-                3600
+                3600,
+                true
         ));
 
         assertThat(adapter.parseAndVerify(tampered)).isEmpty();

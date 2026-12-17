@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="avatar(username, avatarUrl, size, isOwnUser)"
+      th:class="'avatar avatar--' + ${size}"
+      th:attr="data-user-avatar=${isOwnUser} ? 'true' : null">
+    <img class="avatar__img"
+         data-avatar-img
+         th:classappend="${avatarUrl == null} ? ' is-hidden' : ''"
+         th:src="${avatarUrl}"
+         th:alt="${username}">
+    <span class="avatar__fallback"
+          data-avatar-fallback
+          th:classappend="${avatarUrl != null} ? ' is-hidden' : ''"
+          th:text="${username != null and !#strings.isEmpty(username) ? #strings.substring(username, 0, 1) : '?'}">?</span>
+</span>
+</body>
+</html>

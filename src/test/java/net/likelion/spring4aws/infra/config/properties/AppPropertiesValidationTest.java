@@ -30,7 +30,7 @@ class AppPropertiesValidationTest {
         @Test
         @DisplayName("UTF-8 32바이트 미만 시크릿은 검증에 실패한다")
         void rejectsShortJwtSecret() {
-            AppJwtProperties props = new AppJwtProperties("spring4aws", "too-short-secret", 3600);
+            AppJwtProperties props = new AppJwtProperties("spring4aws", "too-short-secret", 3600, true);
             Set<ConstraintViolation<AppJwtProperties>> violations = validator.validate(props);
             assertThat(violations).isNotEmpty();
         }
@@ -41,7 +41,8 @@ class AppPropertiesValidationTest {
             AppJwtProperties props = new AppJwtProperties(
                     "spring4aws",
                     "0123456789abcdef0123456789abcdef",
-                    3600
+                    3600,
+                    true
             );
             assertThat(validator.validate(props)).isEmpty();
         }
