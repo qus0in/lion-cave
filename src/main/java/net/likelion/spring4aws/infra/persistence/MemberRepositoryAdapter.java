@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository;
 public class MemberRepositoryAdapter implements MemberRepository {
 
     private final SpringDataMemberJpaRepository jpaRepository;
-    private final QuerydslMemberRepository querydslMemberRepository;
 
     @Override
     public Member save(Member member) {
@@ -25,11 +24,11 @@ public class MemberRepositoryAdapter implements MemberRepository {
 
     @Override
     public Optional<Member> findByUsername(String username) {
-        return querydslMemberRepository.findByUsername(username);
+        return jpaRepository.findByUsername(username);
     }
 
     @Override
     public boolean existsByUsername(String username) {
-        return querydslMemberRepository.existsByUsername(username);
+        return jpaRepository.existsByUsername(username);
     }
 }

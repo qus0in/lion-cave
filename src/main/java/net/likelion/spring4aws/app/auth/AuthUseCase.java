@@ -106,6 +106,4 @@ public class AuthUseCase {
         return new AuthResult(member.getId(), member.getUsername(), newSessionId, accessToken, ttlSeconds);
     }
 
-    public record MemberProfileView(Long memberId, String username, String avatarKey) {
-    }
 }

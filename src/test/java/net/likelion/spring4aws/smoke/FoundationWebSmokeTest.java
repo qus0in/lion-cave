@@ -85,7 +85,8 @@ class FoundationWebSmokeTest {
         }
 
         @Test
-        @DisplayName("존재하지 않는 웹 경로에 HTML Accept 요청 시 커스텀 404 에러 페이지(0build 포함)를 렌더링한다")
+        @WithMockUser(roles = "USER")
+        @DisplayName("인증 사용자가 존재하지 않는 웹 경로에 HTML Accept 요청 시 커스텀 404 에러 페이지(0build 포함)를 렌더링한다")
         void rendersCustom404HtmlPage() throws Exception {
             mockMvc.perform(get("/non-existent-page").accept(MediaType.TEXT_HTML))
                     .andExpect(status().isNotFound())
@@ -95,7 +96,8 @@ class FoundationWebSmokeTest {
         }
 
         @Test
-        @DisplayName("존재하지 않는 경로에 JSON Accept 요청 시 404 ProblemDetail을 반환한다")
+        @WithMockUser(roles = "USER")
+        @DisplayName("인증 사용자가 존재하지 않는 경로에 JSON Accept 요청 시 404 ProblemDetail을 반환한다")
         void returns404ProblemDetailForJsonAccept() throws Exception {
             mockMvc.perform(get("/non-existent-resource").accept(MediaType.APPLICATION_JSON))
                     .andExpect(status().isNotFound())

@@ -25,7 +25,7 @@
   - `APP_PASSWORD_ALGORITHM`: `bcrypt` (기본값) 또는 `argon2`
   - `APP_PASSWORD_BCRYPT_STRENGTH`: 기본 `10`
   - `APP_PASSWORD_UPGRADE_ON_LOGIN`: 기본 `true`
-  - `APP_PASSWORD_ARGON2_*`: `salt-length(16)`, `hash-length(32)`, `parallelism(1)`, `memory-kib(16384)`, `iterations(2)` (`t4g.small` 2 vCPU 여유에 맞게 조정 가능)
+  - `APP_PASSWORD_ARGON2_*`: `salt-length(16)`, `hash-length(32)`, `parallelism(1)`, `memory-kib(19456)`, `iterations(2)` (`t4g.small` 2 vCPU 여유에 맞게 조정 가능)
 - `APP_PASSWORD_ALGORITHM=argon2`로 변경 후 배포하면:
   - 신규 가입자는 즉시 `{argon2}`로 저장됩니다.
   - 기존 `{bcrypt}` 회원은 로그인 시 정상 검증된 뒤 `upgradeEncoding()`이 `true`를 반환하면 `@Transactional` 내 **JPA 더티 체킹**(`member.updatePasswordHash(...)`)으로 `{argon2}` 해시로 투명하게 자동 업그레이드됩니다.

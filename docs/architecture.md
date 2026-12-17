@@ -109,10 +109,10 @@ net.likelion.spring4aws
 
 ### 의존성 규칙
 
-- `ui` → `app`, `domain` (읽기용 모델/예외 한정). `ui`에서 `infra` 직접 참조 금지.
+- `ui` → `app`, `domain` (읽기용 모델/예외 한정). `ui`에서 `infra` 구현체 직접 참조를 금지합니다(단, 웹 표현 공통 유틸인 `infra.web.ProblemDetailConverter`·`HttpRequestClassifier`는 `ui.advice`와의 중복 제거를 위해 예외적으로 공유합니다).
 - `app` → `domain` (엔티티, 포트 인터페이스). `app`에서 AWS SDK / RedisTemplate / Servlet API 직접 참조 금지.
-- `domain` → 외부 프레임워크/인프라 구현체 의존 금지 (단, 실용적 균형을 위해 `jakarta.persistence` 엔티티 매핑은 허용).
-- `infra` → `domain` 및 `app`의 포트를 구현하고 스프링 빈으로 조립.
+- `domain` → 외부 프레임워크/인프라 구현체 의존 금지 (단, 실용적 균형을 위해 `jakarta.persistence` 엔티티 매핑과 Spring Data JPA Auditing 어노테이션은 허용).
+- `infra` → `domain` 및 `app`의 포트를 구현하고 스프링 빈으로 조립 (`infra`에서 `ui` 참조 금지).
 
 ---
 

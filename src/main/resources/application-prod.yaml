@@ -15,16 +15,6 @@ spring:
       port: ${VALKEY_PORT:6379}
       ssl:
         enabled: ${VALKEY_SSL_ENABLED:true}
-  cache:
-    type: redis
-    redis:
-      time-to-live: ${APP_CACHE_TTL:10m}
-  cloud:
-    aws:
-      region:
-        static: ${AWS_REGION:ap-northeast-2}
-      s3:
-        enabled: true
   thymeleaf:
     cache: true
 

@@ -8,25 +8,21 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.app.auth.AuthCookieFactory;
 import net.likelion.spring4aws.app.auth.AuthenticatedMember;
 import net.likelion.spring4aws.domain.port.ActiveSessionPort;
 import net.likelion.spring4aws.domain.port.TokenClaims;
 import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Slf4j
-@Component
-@RequiredArgsConstructor
 public class JwtCookieAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String ATTR_AUTH_FAILURE_REASON = "spring4aws.authFailureReason";
@@ -36,7 +32,18 @@ public class JwtCookieAuthenticationFilter extends OncePerRequestFilter {
     private final TokenProviderPort tokenProviderPort;
     private final ActiveSessionPort activeSessionPort;
     private final AppCookieProperties cookieProperties;
+    private final AuthCookieFactory authCookieFactory;
 
+    public JwtCookieAuthenticationFilter(TokenProviderPort tokenProviderPort,
+                                         ActiveSessionPort activeSessionPort,
+                                         AppCookieProperties cookieProperties,
+                                         AuthCookieFactory authCookieFactory) {
+        this.tokenProviderPort = tokenProviderPort;
+        this.activeSessionPort = activeSessionPort;
+        this.cookieProperties = cookieProperties;
+        this.authCookieFactory = authCookieFactory;
+    }
+    
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -93,13 +100,6 @@ public class JwtCookieAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void clearAuthCookie(HttpServletResponse response) {
-        ResponseCookie expired = ResponseCookie.from(cookieProperties.name(), "")
-                .httpOnly(cookieProperties.httpOnly())
-                .secure(cookieProperties.secure())
-                .sameSite(cookieProperties.sameSite().headerValue())
-                .path(cookieProperties.path())
-                .maxAge(0)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, expired.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, authCookieFactory.createExpiredCookie().toString());
     }
 }

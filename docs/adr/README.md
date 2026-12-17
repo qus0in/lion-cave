@@ -7,7 +7,7 @@
 | 번호 | 제목 | 상태 | 작성일 |
 | --- | --- | --- | --- |
 | [ADR-0001](./0001-use-openfeign-querydsl.md) | 동적 JPA 쿼리 처리를 위해 OpenFeign QueryDSL 도입 예정 | Accepted | 2026-12-17 |
-| [ADR-0002](./0002-use-spring-cloud-aws-starter-s3.md) | AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입 예정 | Accepted (의존성 반영) | 2026-12-17 |
+| [ADR-0002](./0002-use-spring-cloud-aws-starter-s3.md) | AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입 예정 | Accepted (0.3.0 도입 예정) | 2026-12-17 |
 | [ADR-0003](./0003-use-0build-dev.md) | 서버 사이드 렌더링 UI 구성을 위해 0build (`0build.dev`) 도입 예정 | Accepted (적용 중) | 2026-12-17 |
 | [ADR-0004](./0004-layered-architecture-ui-app-domain-infra.md) | `ui.app.domain.infra` 4-레이어 아키텍처 및 로컬/운영 어댑터 분리 | Accepted | 2026-12-17 |
 | [ADR-0005](./0005-stateless-jwt-httponly-cookie-auth.md) | 간편 가입(`username`/`password`) 및 HttpOnly Cookie 기반 무상태 JWT 인증 | Accepted | 2026-12-17 |

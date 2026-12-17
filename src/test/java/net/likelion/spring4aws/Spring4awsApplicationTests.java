@@ -3,7 +3,6 @@ package net.likelion.spring4aws;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import net.likelion.spring4aws.infra.config.properties.AppAvatarProperties;
 import net.likelion.spring4aws.infra.config.properties.AppChatProperties;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
 import net.likelion.spring4aws.infra.config.properties.AppJwtProperties;
@@ -33,9 +32,6 @@ class Spring4awsApplicationTests {
     private AppCookieProperties appCookieProperties;
 
     @Autowired
-    private AppAvatarProperties appAvatarProperties;
-
-    @Autowired
     private AppStorageProperties appStorageProperties;
 
     @Autowired
@@ -49,7 +45,6 @@ class Spring4awsApplicationTests {
         assertThat(appJwtProperties.isSecretByteLengthValid()).isTrue();
         assertThat(appCookieProperties.httpOnly()).isTrue();
         assertThat(appCookieProperties.sameSite()).isEqualTo(AppCookieProperties.SameSite.LAX);
-        assertThat(appAvatarProperties.allowedContentTypes()).contains("image/png", "image/jpeg", "image/webp");
         assertThat(appStorageProperties.type()).isEqualTo(AppStorageProperties.StorageType.MEMORY);
         assertThat(appChatProperties.maxMessageLength()).isPositive();
     }

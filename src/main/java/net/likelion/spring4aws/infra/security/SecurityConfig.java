@@ -1,6 +1,9 @@
 package net.likelion.spring4aws.infra.security;
 
 import lombok.RequiredArgsConstructor;
+import net.likelion.spring4aws.app.auth.AuthCookieFactory;
+import net.likelion.spring4aws.domain.port.ActiveSessionPort;
+import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,12 +37,23 @@ public class SecurityConfig {
 
     private final ProblemDetailAuthenticationEntryPoint authenticationEntryPoint;
     private final ProblemDetailAccessDeniedHandler accessDeniedHandler;
-    private final JwtCookieAuthenticationFilter jwtCookieAuthenticationFilter;
-    private final CsrfCookieEagerFilter csrfCookieEagerFilter;
     private final AppCookieProperties cookieProperties;
+    private final TokenProviderPort tokenProviderPort;
+    private final ActiveSessionPort activeSessionPort;
+    private final AuthCookieFactory authCookieFactory;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // Instantiate Security-only filters directly (not as @Bean) so Spring Boot does not
+        // auto-register them into the Servlet container filter chain as well.
+        JwtCookieAuthenticationFilter jwtCookieAuthenticationFilter = new JwtCookieAuthenticationFilter(
+                tokenProviderPort,
+                activeSessionPort,
+                cookieProperties,
+                authCookieFactory
+        );
+        CsrfCookieEagerFilter csrfCookieEagerFilter = new CsrfCookieEagerFilter();
+
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepository.setCookieCustomizer(cookie -> cookie
                 .secure(cookieProperties.secure())
@@ -70,8 +84,18 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
-                        .requestMatchers("/api/**", "/lounge", "/lounge/**", "/profile", "/profile/**").authenticated()
-                        .anyRequest().permitAll()
+                        .requestMatchers(
+                                "/",
+                                "/login",
+                                "/signup",
+                                "/favicon.svg",
+                                "/css/**",
+                                "/js/**",
+                                "/error",
+                                "/error/**",
+                                "/h2-console/**"
+                        ).permitAll()
+                        .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)

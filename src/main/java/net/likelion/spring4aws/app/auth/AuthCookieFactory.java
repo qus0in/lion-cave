@@ -1,7 +1,6 @@
-package net.likelion.spring4aws.ui.api;
+package net.likelion.spring4aws.app.auth;
 
 import lombok.RequiredArgsConstructor;
-import net.likelion.spring4aws.app.auth.AuthCookieConfig;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 

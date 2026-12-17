@@ -9,6 +9,7 @@
 - [UI · 디자인 시스템 및 프론트엔드 모듈화 가이드](./design-system.md) — Thymeleaf + 0build 컴포넌트 모듈화, `WindowsKorean` 웹폰트, 무채색 주조 + Coolors 5색 시맨틱 토큰, 추상적 Favicon SVG 명세
 - [Docker 멀티플랫폼 및 AWS 배포 · 운영 가이드](./deployment-aws.md) — 멀티플랫폼 Docker 빌드, `.env` 명세, EC2 `t4g.small` 2대 ASG + ALB + CloudFront/S3 OAC + ElastiCache for Valkey 운영 청사진
 - [0.1.0 리뷰](./review-0.1.0.md) — 기반 설정·관측성·예외 처리·공통 UI 마일스톤 점검 결과와 P0/P1/P2 개선점 (2026-12-17)
+- [0.2.2 조치 보고서](./review-0.2.2.md) — 0.2.1 리뷰 지적사항 조치 결과와 유지 결정 기록 (2026-12-17)
 
 ## 로컬 실행 방법
 

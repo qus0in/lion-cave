@@ -2,6 +2,7 @@ package net.likelion.spring4aws.ui.api;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import net.likelion.spring4aws.app.auth.AuthCookieFactory;
 import net.likelion.spring4aws.app.auth.AuthResult;
 import net.likelion.spring4aws.app.auth.AuthUseCase;
 import net.likelion.spring4aws.app.auth.AuthenticatedMember;

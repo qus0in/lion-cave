@@ -10,6 +10,7 @@ import net.likelion.spring4aws.domain.error.BusinessException;
 import net.likelion.spring4aws.domain.error.ErrorCode;
 import net.likelion.spring4aws.domain.error.ErrorDescriptor;
 import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
+import net.likelion.spring4aws.infra.web.ProblemDetailConverter;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -170,7 +171,7 @@ public class ApiExceptionHandler {
     }
 
     private ResponseEntity<ProblemDetail> toResponse(ErrorDescriptor descriptor) {
-        ProblemDetail problem = ProblemDetailMapper.from(descriptor);
+        ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
         return ResponseEntity.status(problem.getStatus())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);

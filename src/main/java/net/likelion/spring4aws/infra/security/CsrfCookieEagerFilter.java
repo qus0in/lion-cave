@@ -6,14 +6,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Forces deferred CsrfToken resolution so CookieCsrfTokenRepository writes the XSRF-TOKEN cookie
  * on initial GET page requests in a stateless (no HttpSession) application.
  */
-@Component
 public class CsrfCookieEagerFilter extends OncePerRequestFilter {
 
     @Override

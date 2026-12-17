@@ -1,6 +1,5 @@
 package net.likelion.spring4aws.infra.config;
 
-import net.likelion.spring4aws.infra.config.properties.AppAvatarProperties;
 import net.likelion.spring4aws.infra.config.properties.AppChatProperties;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
 import net.likelion.spring4aws.infra.config.properties.AppJwtProperties;
@@ -16,7 +15,6 @@ import org.springframework.context.annotation.Configuration;
         AppJwtProperties.class,
         AppCookieProperties.class,
         AppPasswordProperties.class,
-        AppAvatarProperties.class,
         AppStorageProperties.class,
         AppChatProperties.class
 })

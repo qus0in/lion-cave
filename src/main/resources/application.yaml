@@ -62,19 +62,8 @@ app:
       salt-length: ${APP_PASSWORD_ARGON2_SALT_LENGTH:16}
       hash-length: ${APP_PASSWORD_ARGON2_HASH_LENGTH:32}
       parallelism: ${APP_PASSWORD_ARGON2_PARALLELISM:1}
-      memory-kib: ${APP_PASSWORD_ARGON2_MEMORY_KIB:16384}
+      memory-kib: ${APP_PASSWORD_ARGON2_MEMORY_KIB:19456}
       iterations: ${APP_PASSWORD_ARGON2_ITERATIONS:2}
-  avatar:
-    max-size-bytes: ${APP_AVATAR_MAX_SIZE_BYTES:5242880}
-    allowed-content-types:
-      - image/jpeg
-      - image/png
-      - image/webp
-    allowed-extensions:
-      - jpg
-      - jpeg
-      - png
-      - webp
   storage:
     type: ${APP_STORAGE_TYPE:memory}
     bucket: ${AWS_S3_BUCKET:}

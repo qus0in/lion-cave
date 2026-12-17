@@ -6,6 +6,8 @@ import net.likelion.spring4aws.app.ui.UiAssetProvider;
 import net.likelion.spring4aws.domain.error.ErrorCode;
 import net.likelion.spring4aws.domain.error.ErrorDescriptor;
 import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
+import net.likelion.spring4aws.infra.web.HttpRequestClassifier;
+import net.likelion.spring4aws.infra.web.ProblemDetailConverter;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -30,9 +32,9 @@ public class GlobalResourceExceptionHandler {
             NoResourceFoundException ex,
             HttpServletRequest request
     ) {
-        if (isApiRequest(request)) {
+        if (HttpRequestClassifier.isApiRequest(request)) {
             ErrorDescriptor descriptor = errorDescriptorResolver.resolve(ErrorCode.NOT_FOUND, request.getRequestURI());
-            ProblemDetail problem = ProblemDetailMapper.from(descriptor);
+            ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                     .body(problem);
@@ -43,16 +45,4 @@ public class GlobalResourceExceptionHandler {
         return mav;
     }
 
-    private boolean isApiRequest(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        if (uri != null && uri.startsWith("/api/")) {
-            return true;
-        }
-        String accept = request.getHeader("Accept");
-        if (accept == null || accept.isBlank() || accept.contains(MediaType.TEXT_HTML_VALUE)) {
-            return false;
-        }
-        return accept.contains(MediaType.APPLICATION_JSON_VALUE)
-                || accept.contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    }
 }
