@@ -11,6 +11,7 @@
 - [0.1.0 리뷰](./review-0.1.0.md) — 기반 설정·관측성·예외 처리·공통 UI 마일스톤 점검 결과와 P0/P1/P2 개선점 (2026-12-17)
 - [0.2.2 조치 보고서](./review-0.2.2.md) — 0.2.1 리뷰 지적사항 조치 결과와 유지 결정 기록 (2026-12-17)
 - [0.3.0 리뷰](./review-0.3.0.md) — 아바타 업로드·스토리지·테마·유동 JWT 점검 결과와 P1/P2 개선점 (2026-12-17)
+- [0.4.0 리뷰](./review-0.4.0.md) — 실시간 라운지 채팅(SSE·커서·Valkey Pub/Sub·클라이언트 저장소) 점검 결과와 P1/P2 개선점 (2026-12-18)
 
 ## 로컬 실행 방법
 
@@ -49,10 +50,6 @@ cp .env.example .env
 - [ADR-0010](./adr/0010-externalized-configuration-and-thymeleaf-i18n.md): 외부 설정(`application.yaml`·프로파일·`.env`·`@ConfigurationProperties`) 및 Thymeleaf 메시지 외부화
 - [ADR-0011](./adr/0011-problem-details-error-handling-and-jpa-dirty-checking.md): `ProblemDetail` 기반 예외 처리, 커스텀 에러 페이지 및 JPA 더티 체킹 원칙
 - [ADR-0012](./adr/0012-observability-actuator-logback-and-di-convention.md): Actuator 헬스체크, SLF4J/Logback 로깅 및 `@RequiredArgsConstructor` 생성자 주입 컨벤션
-- [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일
-- [ADR-0014](./adr/0014-password-hashing-delegating-bcrypt-argon2.md): `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략
-- [ADR-0015](./adr/0015-theme-and-browser-storage-strategy.md): 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담
-- [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md): 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백)
 - [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일
 - [ADR-0014](./adr/0014-password-hashing-delegating-bcrypt-argon2.md): `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략
 - [ADR-0015](./adr/0015-theme-and-browser-storage-strategy.md): 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담
