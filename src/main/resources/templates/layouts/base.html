@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
-    <title th:text="${pageTitle} + ' · ' + #{app.name}">사자굴</title>
+    <meta name="description" th:content="#{app.og.description}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:site_name" th:content="#{app.name}">
+    <meta property="og:title" th:content="${pageTitle != null and !#strings.isEmpty(pageTitle)} ? |${pageTitle} · #{app.title}| : #{app.og.title}">
+    <meta property="og:description" th:content="#{app.og.description}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" th:content="${pageTitle != null and !#strings.isEmpty(pageTitle)} ? |${pageTitle} · #{app.title}| : #{app.og.title}">
+    <meta name="twitter:description" th:content="#{app.og.description}">
+    <title th:text="${pageTitle != null and !#strings.isEmpty(pageTitle)} ? |${pageTitle} · #{app.title}| : #{app.title}">사자굴 - 트렌드를 잡으려면 사자굴로!</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:if="${zeroBuildDistBaseUrl != null}"
           th:href="${zeroBuildDistBaseUrl + '/css/kit.min.css'}">
