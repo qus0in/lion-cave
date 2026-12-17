@@ -4,12 +4,21 @@
 <body>
 <section class="center-stage">
     <div class="surface-card center-stage__card">
-        <span class="status-pill status-pill--info" th:text="#{ui.auth.preparing.badge}"></span>
+        <span class="status-pill status-pill--info">
+            <z-icon class="icon-inline" icon="lock" size="14" stroke-width="2" decorative></z-icon>
+            <span th:text="#{ui.auth.preparing.badge}"></span>
+        </span>
         <h1 class="page-title" th:text="#{ui.auth.login.title}"></h1>
         <p class="page-description" th:text="#{ui.auth.login.preparing}"></p>
         <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/}" th:text="#{ui.action.home}"></a>
-            <a class="btn btn--neutral" th:href="@{/signup}" th:text="#{ui.nav.signup}"></a>
+            <a class="btn btn--primary" th:href="@{/}">
+                <z-icon class="icon-inline" icon="house" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.action.home}"></span>
+            </a>
+            <a class="btn btn--neutral" th:href="@{/signup}">
+                <z-icon class="icon-inline" icon="user-plus" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.nav.signup}"></span>
+            </a>
         </div>
     </div>
 </section>

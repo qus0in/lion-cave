@@ -4,12 +4,52 @@
 <body>
 <section class="center-stage">
     <div class="surface-card center-stage__card">
-        <span class="status-pill status-pill--success" th:text="#{ui.home.badge.ready}"></span>
+        <span class="status-pill status-pill--success">
+            <z-icon class="icon-inline" icon="sparkles" size="14" stroke-width="2" decorative></z-icon>
+            <span th:text="#{ui.home.badge.ready}"></span>
+        </span>
         <h1 class="page-title" th:text="#{ui.home.title}"></h1>
         <p class="page-description" th:text="#{ui.home.description}"></p>
+
+        <ul class="feature-list">
+            <li class="feature-item">
+                <span class="feature-item__icon feature-item__icon--accent">
+                    <z-icon class="icon-inline" icon="shield-alert" size="18" stroke-width="2" decorative></z-icon>
+                </span>
+                <div class="feature-item__body">
+                    <p class="feature-item__title" th:text="#{ui.home.feature.auth.title}"></p>
+                    <p class="feature-item__desc" th:text="#{ui.home.feature.auth.desc}"></p>
+                </div>
+            </li>
+            <li class="feature-item">
+                <span class="feature-item__icon feature-item__icon--info">
+                    <z-icon class="icon-inline" icon="image" size="18" stroke-width="2" decorative></z-icon>
+                </span>
+                <div class="feature-item__body">
+                    <p class="feature-item__title" th:text="#{ui.home.feature.avatar.title}"></p>
+                    <p class="feature-item__desc" th:text="#{ui.home.feature.avatar.desc}"></p>
+                </div>
+            </li>
+            <li class="feature-item">
+                <span class="feature-item__icon feature-item__icon--success">
+                    <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
+                </span>
+                <div class="feature-item__body">
+                    <p class="feature-item__title" th:text="#{ui.home.feature.chat.title}"></p>
+                    <p class="feature-item__desc" th:text="#{ui.home.feature.chat.desc}"></p>
+                </div>
+            </li>
+        </ul>
+
         <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/signup}" th:text="#{ui.home.cta.signup}"></a>
-            <a class="btn btn--neutral" th:href="@{/login}" th:text="#{ui.home.cta.login}"></a>
+            <a class="btn btn--primary" th:href="@{/signup}">
+                <z-icon class="icon-inline" icon="user-plus" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.home.cta.signup}"></span>
+            </a>
+            <a class="btn btn--neutral" th:href="@{/login}">
+                <z-icon class="icon-inline" icon="log-in" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.home.cta.login}"></span>
+            </a>
         </div>
     </div>
 </section>

@@ -70,12 +70,21 @@ body {
 .app-nav__link {
     display: inline-flex;
     align-items: center;
+    gap: 0.375rem;
     padding: 0.4375rem 0.75rem;
     border-radius: var(--radius-sm);
     text-decoration: none;
     color: var(--color-ink-muted);
     font-size: 0.875rem;
     transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    flex-shrink: 0;
 }
 
 .app-nav__link:hover {
@@ -116,7 +125,98 @@ body {
 
 .center-stage__card {
     width: 100%;
-    max-width: 34rem;
+    max-width: 38rem;
+}
+
+/* Feature Pictogram Strip (Flexbox-first, Responsive) */
+.feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-canvas);
+    border: 1px solid var(--color-border-subtle);
+}
+
+.feature-item__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+}
+
+.feature-item__icon--accent {
+    background-color: var(--color-accent-primary-soft);
+    color: var(--color-accent-primary);
+}
+
+.feature-item__icon--info {
+    background-color: var(--color-semantic-info-soft);
+    color: var(--color-ink-strong);
+}
+
+.feature-item__icon--success {
+    background-color: var(--color-semantic-success-soft);
+    color: var(--color-semantic-success);
+}
+
+.feature-item__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.feature-item__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink-strong);
+}
+
+.feature-item__desc {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-ink-muted);
+}
+
+/* Error Pictogram Header */
+.error-header {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+}
+
+.error-emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+.error-emblem--danger {
+    background-color: var(--color-semantic-danger-soft);
+    color: var(--color-semantic-danger);
+}
+
+.error-emblem--warning {
+    background-color: var(--color-semantic-warning);
+    color: var(--color-ink-strong);
 }
 
 /* Badges */

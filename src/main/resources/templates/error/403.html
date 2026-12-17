@@ -4,12 +4,23 @@
 <body>
 <section class="center-stage">
     <div class="surface-card center-stage__card">
-        <span class="status-pill status-pill--danger">403 Forbidden</span>
-        <p class="error-code-display">403</p>
+        <span class="status-pill status-pill--danger">
+            <z-icon class="icon-inline" icon="shield-alert" size="14" stroke-width="2" decorative></z-icon>
+            <span>403 Forbidden</span>
+        </span>
+        <div class="error-header">
+            <span class="error-emblem error-emblem--danger">
+                <z-icon class="icon-inline" icon="shield-alert" size="24" stroke-width="2" decorative></z-icon>
+            </span>
+            <p class="error-code-display">403</p>
+        </div>
         <h1 class="page-title" th:text="#{error.page.403.title}"></h1>
         <p class="page-description" th:text="#{error.page.403.description}"></p>
         <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/}" th:text="#{ui.action.home}"></a>
+            <a class="btn btn--primary" th:href="@{/}">
+                <z-icon class="icon-inline" icon="house" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.action.home}"></span>
+            </a>
         </div>
     </div>
 </section>

@@ -62,16 +62,18 @@ src/main/resources/
 <link rel="stylesheet" th:href="@{/css/tokens.css}">
 <link rel="stylesheet" th:href="@{/css/app.css}">
 
-<!-- 0build Core & Essentials + Toast Pack -->
+<!-- 0build Core & Essentials + Icon(Lucide) + Toast Pack -->
 <script src="https://cdn.jsdelivr.net/gh/0builddotdev/0build@<VERSION>/dist/js/core.iife.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/0builddotdev/0build@<VERSION>/dist/js/essentials.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/0builddotdev/0build@<VERSION>/dist/js/pack/icon.iife.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/0builddotdev/0build@<VERSION>/dist/js/pack/toast.iife.js"></script>
 ```
 
-- **모듈화 원칙**:
+- **모듈화 및 픽토그램 아이콘 원칙**:
   - 모든 페이지(`pages/**`)는 `layouts/base.html`을 확장(또는 프래그먼트 인자 전달)하여 헤더·폰트·토큰·스크립트 중복을 제거합니다.
   - 아바타(`components/avatar.html`)와 메시지 아이템(`components/chat-message.html`)은 SSR 초기 렌더링과 클라이언트 SSE 동적 추가 시 동일한 마크업 클래스 구조를 공유합니다.
   - 인터랙션(모달, 드롭다운, 토스트 등)은 0build 기본 `<z-dialog>`, `<z-drop>`, `window.zToast`를 우선 활용합니다.
+  - **오픈소스 픽토그램 아이콘**: 0build 내장 **Lucide 아이콘 팩(`js/pack/icon.iife.js`, ISC 라이선스)**의 `<z-icon icon="..." size="..." stroke-width="2" decorative>` 컴포넌트를 전역 표준으로 사용합니다. 장식용 아이콘에는 `decorative` 속성을 부여하고, 색상은 인라인 `color`/`style` 대신 CSS 클래스(`color: var(--color-...)`)로 제어합니다.
 
 ### 1.3 반응형 · 적응형 레이아웃 및 HTML/CSS/JS 작성 원칙
 

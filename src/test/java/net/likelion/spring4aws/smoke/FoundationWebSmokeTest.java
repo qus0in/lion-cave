@@ -66,6 +66,8 @@ class FoundationWebSmokeTest {
                     .andExpect(content().string(containsString("사자굴")))
                     .andExpect(content().string(containsString("함께 모여 가볍게 이야기하는 공간")))
                     .andExpect(content().string(containsString("/dist/css/kit.min.css")))
+                    .andExpect(content().string(containsString("/dist/js/pack/icon.iife.js")))
+                    .andExpect(content().string(containsString("<z-icon")))
                     .andExpect(content().string(containsString("/favicon.svg")));
         }
 

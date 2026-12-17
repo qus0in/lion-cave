@@ -4,12 +4,23 @@
 <body>
 <section class="center-stage">
     <div class="surface-card center-stage__card">
-        <span class="status-pill status-pill--warning">404 Not Found</span>
-        <p class="error-code-display">404</p>
+        <span class="status-pill status-pill--warning">
+            <z-icon class="icon-inline" icon="search-x" size="14" stroke-width="2" decorative></z-icon>
+            <span>404 Not Found</span>
+        </span>
+        <div class="error-header">
+            <span class="error-emblem error-emblem--warning">
+                <z-icon class="icon-inline" icon="search-x" size="24" stroke-width="2" decorative></z-icon>
+            </span>
+            <p class="error-code-display">404</p>
+        </div>
         <h1 class="page-title" th:text="#{error.page.404.title}"></h1>
         <p class="page-description" th:text="#{error.page.404.description}"></p>
         <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/}" th:text="#{ui.action.home}"></a>
+            <a class="btn btn--primary" th:href="@{/}">
+                <z-icon class="icon-inline" icon="house" size="17" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.action.home}"></span>
+            </a>
         </div>
     </div>
 </section>
