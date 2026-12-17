@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <header class="app-navbar" th:fragment="navbar">
     <div class="app-navbar__inner">
@@ -8,14 +8,36 @@
             <span th:text="#{app.name}">사자굴</span>
         </a>
         <nav class="app-nav__links">
-            <a class="app-nav__link" th:href="@{/login}">
-                <z-icon class="icon-inline" icon="log-in" size="16" stroke-width="2" decorative></z-icon>
+            <a class="app-nav__link" sec:authorize="isAnonymous()" th:href="@{/login}">
+                <z-icon class="icon-inline" icon="log-in" size="18" stroke-width="2" decorative></z-icon>
                 <span th:text="#{ui.nav.login}">로그인</span>
             </a>
-            <a class="app-nav__link" th:href="@{/signup}">
-                <z-icon class="icon-inline" icon="user-plus" size="16" stroke-width="2" decorative></z-icon>
+            <a class="app-nav__link" sec:authorize="isAnonymous()" th:href="@{/signup}">
+                <z-icon class="icon-inline" icon="user-plus" size="18" stroke-width="2" decorative></z-icon>
                 <span th:text="#{ui.nav.signup}">회원가입</span>
             </a>
+
+            <a class="app-nav__link" sec:authorize="isAuthenticated()" th:href="@{/lounge}">
+                <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.nav.lounge}">라운지</span>
+            </a>
+            <a class="app-nav__link" sec:authorize="isAuthenticated()" th:href="@{/profile}">
+                <z-icon class="icon-inline" icon="image" size="18" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.nav.profile}">아바타 설정</span>
+            </a>
+            <span class="nav-user-pill" sec:authorize="isAuthenticated()">
+                <z-icon class="icon-inline" icon="user" size="16" stroke-width="2" decorative></z-icon>
+                <span sec:authentication="principal.username">user</span>
+            </span>
+            <button type="button"
+                    class="btn btn--ghost"
+                    sec:authorize="isAuthenticated()"
+                    data-logout-button
+                    data-endpoint="/api/auth/logout"
+                    data-redirect="/login">
+                <z-icon class="icon-inline" icon="log-out" size="18" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.nav.logout}">로그아웃</span>
+            </button>
         </nav>
     </div>
 </header>

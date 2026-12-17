@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(#{ui.lounge.title}, ~{::section})}">
+<body>
+<section class="center-stage">
+    <div class="surface-card center-stage__card">
+        <span class="status-pill status-pill--success">
+            <z-icon class="icon-inline" icon="shield-check" size="16" stroke-width="2" decorative></z-icon>
+            <span th:text="#{ui.lounge.session-active}"></span>
+        </span>
+        <h1 class="page-title">
+            <span th:text="${currentUser.username}"></span><span th:text="#{ui.lounge.welcome}"></span>
+        </h1>
+        <p class="page-description" th:text="#{ui.lounge.preview.desc}"></p>
+        <div class="action-row">
+            <a class="btn btn--primary" th:href="@{/profile}">
+                <z-icon class="icon-inline" icon="image" size="18" stroke-width="2" decorative></z-icon>
+                <span th:text="#{ui.nav.profile}"></span>
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

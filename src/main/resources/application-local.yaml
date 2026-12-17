@@ -26,7 +26,7 @@ spring:
       hibernate:
         format_sql: true
   flyway:
-    enabled: false
+    enabled: true
   cache:
     type: simple
   thymeleaf:

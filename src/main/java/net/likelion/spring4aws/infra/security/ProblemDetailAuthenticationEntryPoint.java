@@ -32,9 +32,14 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
+        boolean duplicateLogin = JwtCookieAuthenticationFilter.REASON_DUPLICATE_LOGIN.equals(
+                request.getAttribute(JwtCookieAuthenticationFilter.ATTR_AUTH_FAILURE_REASON)
+        );
+
         if (HttpRequestClassifier.isApiRequest(request)) {
-            log.warn("Unauthorized API access path={}", request.getRequestURI());
-            ErrorDescriptor descriptor = errorDescriptorResolver.resolve(ErrorCode.UNAUTHORIZED, request.getRequestURI());
+            ErrorCode errorCode = duplicateLogin ? ErrorCode.DUPLICATE_LOGIN : ErrorCode.UNAUTHORIZED;
+            log.warn("Unauthorized API access code={} path={}", errorCode.getCode(), request.getRequestURI());
+            ErrorDescriptor descriptor = errorDescriptorResolver.resolve(errorCode, request.getRequestURI());
             ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -42,6 +47,10 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             objectMapper.writeValue(response.getWriter(), problem);
             return;
         }
-        response.sendRedirect("/login");
+
+        String redirectTarget = duplicateLogin
+                ? "/login?reason=" + JwtCookieAuthenticationFilter.REASON_DUPLICATE_LOGIN
+                : "/login";
+        response.sendRedirect(redirectTarget);
     }
 }

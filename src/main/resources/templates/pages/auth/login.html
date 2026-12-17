@@ -5,20 +5,65 @@
 <section class="center-stage">
     <div class="surface-card center-stage__card">
         <span class="status-pill status-pill--info">
-            <z-icon class="icon-inline" icon="lock" size="14" stroke-width="2" decorative></z-icon>
-            <span th:text="#{ui.auth.preparing.badge}"></span>
+            <z-icon class="icon-inline" icon="lock" size="16" stroke-width="2" decorative></z-icon>
+            <span th:text="#{app.name}"></span>
         </span>
         <h1 class="page-title" th:text="#{ui.auth.login.title}"></h1>
-        <p class="page-description" th:text="#{ui.auth.login.preparing}"></p>
-        <div class="action-row">
-            <a class="btn btn--primary" th:href="@{/}">
-                <z-icon class="icon-inline" icon="house" size="17" stroke-width="2" decorative></z-icon>
-                <span th:text="#{ui.action.home}"></span>
-            </a>
-            <a class="btn btn--neutral" th:href="@{/signup}">
-                <z-icon class="icon-inline" icon="user-plus" size="17" stroke-width="2" decorative></z-icon>
-                <span th:text="#{ui.nav.signup}"></span>
-            </a>
+        <p class="page-description" th:text="#{ui.auth.login.subtitle}"></p>
+
+        <div th:if="${duplicateLoginWarning}"
+             th:replace="~{components/alert :: banner('warning', 'triangle-alert', #{ui.auth.duplicate-login})}"></div>
+
+        <div class="alert-banner alert-banner--danger is-hidden" role="alert" data-form-error>
+            <z-icon class="icon-inline" icon="shield-alert" size="20" stroke-width="2" decorative></z-icon>
+            <span data-form-error-text></span>
+        </div>
+
+        <form class="app-form"
+              novalidate
+              data-auth-form
+              data-endpoint="/api/auth/login"
+              data-redirect="/lounge"
+              th:attr="data-msg-submitting=#{ui.auth.submitting},data-msg-network=#{ui.auth.error.network}">
+            <div class="form-field">
+                <label class="form-label" for="login-username">
+                    <z-icon class="icon-inline" icon="user" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.auth.username}"></span>
+                </label>
+                <input id="login-username"
+                       name="username"
+                       type="text"
+                       class="form-input"
+                       autocomplete="username"
+                       required
+                       th:placeholder="#{ui.auth.username.placeholder}">
+                <p class="form-field__error is-hidden" data-field-error="username"></p>
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="login-password">
+                    <z-icon class="icon-inline" icon="key-round" size="18" stroke-width="2" decorative></z-icon>
+                    <span th:text="#{ui.auth.password}"></span>
+                </label>
+                <input id="login-password"
+                       name="password"
+                       type="password"
+                       class="form-input"
+                       autocomplete="current-password"
+                       required
+                       th:placeholder="#{ui.auth.password.placeholder}">
+                <p class="form-field__error is-hidden" data-field-error="password"></p>
+            </div>
+
+            <button type="submit" class="btn btn--primary" data-submit-button>
+                <z-icon class="icon-inline" icon="log-in" size="18" stroke-width="2" decorative></z-icon>
+                <span data-submit-label th:text="#{ui.auth.login.submit}"></span>
+            </button>
+        </form>
+
+        <div class="form-footer">
+            <span th:text="#{ui.auth.login.no-account}"></span>
+            <a class="text-link" th:href="@{/signup}" th:text="#{ui.nav.signup}"></a>
         </div>
     </div>
 </section>

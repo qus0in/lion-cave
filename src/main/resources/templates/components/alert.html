@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="banner(tone, iconName, text)"
+     th:class="'alert-banner alert-banner--' + ${tone}"
+     role="alert">
+    <z-icon class="icon-inline" th:attr="icon=${iconName}" size="20" stroke-width="2" decorative></z-icon>
+    <span th:text="${text}"></span>
+</div>
+</body>
+</html>

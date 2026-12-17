@@ -1,0 +1,63 @@
+package net.likelion.spring4aws.ui.api;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import net.likelion.spring4aws.app.auth.AuthResult;
+import net.likelion.spring4aws.app.auth.AuthUseCase;
+import net.likelion.spring4aws.app.auth.AuthenticatedMember;
+import net.likelion.spring4aws.ui.dto.AuthResponse;
+import net.likelion.spring4aws.ui.dto.LoginRequest;
+import net.likelion.spring4aws.ui.dto.SignupRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthApiController {
+
+    private final AuthUseCase authUseCase;
+    private final AuthCookieFactory authCookieFactory;
+
+    @PostMapping("/signup")
+    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody SignupRequest request) {
+        AuthResult result = authUseCase.signup(request.username(), request.password());
+        ResponseCookie cookie = authCookieFactory.createAccessTokenCookie(
+                result.accessToken(),
+                result.expiresInSeconds()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new AuthResponse(result.memberId(), result.username()));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        AuthResult result = authUseCase.login(request.username(), request.password());
+        ResponseCookie cookie = authCookieFactory.createAccessTokenCookie(
+                result.accessToken(),
+                result.expiresInSeconds()
+        );
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new AuthResponse(result.memberId(), result.username()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@AuthenticationPrincipal AuthenticatedMember principal) {
+        if (principal != null) {
+            authUseCase.logout(principal.memberId(), principal.sessionId());
+        }
+        ResponseCookie expired = authCookieFactory.createExpiredCookie();
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, expired.toString())
+                .build();
+    }
+}
