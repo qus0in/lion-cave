@@ -14,6 +14,8 @@ body {
     background-color: var(--color-bg-canvas);
     color: var(--color-ink-default);
     line-height: 1.55;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
 }
 
