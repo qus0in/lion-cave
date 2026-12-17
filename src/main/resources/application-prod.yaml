@@ -34,6 +34,8 @@ management:
       show-details: never
 
 app:
+  jwt:
+    secret: ${JWT_SECRET}
   cookie:
     secure: ${AUTH_COOKIE_SECURE:true}
   storage:

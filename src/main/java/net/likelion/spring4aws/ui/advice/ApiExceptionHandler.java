@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.likelion.spring4aws.domain.error.BusinessException;
 import net.likelion.spring4aws.domain.error.ErrorCode;
+import net.likelion.spring4aws.domain.error.ErrorDescriptor;
+import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -15,12 +17,15 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
@@ -29,7 +34,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
 
-    private final ProblemDetailFactory problemDetailFactory;
+    private final ErrorDescriptorResolver errorDescriptorResolver;
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ProblemDetail> handleBusinessException(
@@ -38,14 +43,14 @@ public class ApiExceptionHandler {
     ) {
         ErrorCode errorCode = ex.getErrorCode();
         log.warn("API business exception code={} path={}", errorCode.getCode(), request.getRequestURI());
-        ProblemDetail problem = problemDetailFactory.create(
+        ErrorDescriptor descriptor = errorDescriptorResolver.resolve(
                 errorCode,
                 ex.getDetailMessageKey(),
                 ex.getMessageArgs(),
                 request.getRequestURI(),
                 null
         );
-        return toResponse(problem);
+        return toResponse(descriptor);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -58,14 +63,14 @@ public class ApiExceptionHandler {
             fieldErrors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
         log.warn("API validation failed path={} fields={}", request.getRequestURI(), fieldErrors.keySet());
-        ProblemDetail problem = problemDetailFactory.create(
+        ErrorDescriptor descriptor = errorDescriptorResolver.resolve(
                 ErrorCode.VALIDATION_FAILED,
                 ErrorCode.VALIDATION_FAILED.getDetailKey(),
                 new Object[0],
                 request.getRequestURI(),
                 fieldErrors
         );
-        return toResponse(problem);
+        return toResponse(descriptor);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -78,14 +83,14 @@ public class ApiExceptionHandler {
                 fieldErrors.putIfAbsent(v.getPropertyPath().toString(), v.getMessage())
         );
         log.warn("API constraint violation path={} fields={}", request.getRequestURI(), fieldErrors.keySet());
-        ProblemDetail problem = problemDetailFactory.create(
+        ErrorDescriptor descriptor = errorDescriptorResolver.resolve(
                 ErrorCode.VALIDATION_FAILED,
                 ErrorCode.VALIDATION_FAILED.getDetailKey(),
                 new Object[0],
                 request.getRequestURI(),
                 fieldErrors
         );
-        return toResponse(problem);
+        return toResponse(descriptor);
     }
 
     @ExceptionHandler({
@@ -98,8 +103,25 @@ public class ApiExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("API bad request path={} type={}", request.getRequestURI(), ex.getClass().getSimpleName());
-        ProblemDetail problem = problemDetailFactory.create(ErrorCode.BAD_REQUEST, request.getRequestURI());
-        return toResponse(problem);
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.BAD_REQUEST, request.getRequestURI()));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("API method not allowed method={} path={}", request.getMethod(), request.getRequestURI());
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.METHOD_NOT_ALLOWED, request.getRequestURI()));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleUnsupportedMediaType(
+            HttpMediaTypeNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("API unsupported media type path={}", request.getRequestURI());
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.UNSUPPORTED_MEDIA_TYPE, request.getRequestURI()));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -108,8 +130,7 @@ public class ApiExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("API payload too large path={}", request.getRequestURI());
-        ProblemDetail problem = problemDetailFactory.create(ErrorCode.PAYLOAD_TOO_LARGE, request.getRequestURI());
-        return toResponse(problem);
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.PAYLOAD_TOO_LARGE, request.getRequestURI()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -117,8 +138,26 @@ public class ApiExceptionHandler {
             NoResourceFoundException ex,
             HttpServletRequest request
     ) {
-        ProblemDetail problem = problemDetailFactory.create(ErrorCode.NOT_FOUND, request.getRequestURI());
-        return toResponse(problem);
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.NOT_FOUND, request.getRequestURI()));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ProblemDetail> handleResponseStatus(
+            ResponseStatusException ex,
+            HttpServletRequest request
+    ) {
+        ErrorCode mapped = switch (ex.getStatusCode().value()) {
+            case 400 -> ErrorCode.BAD_REQUEST;
+            case 401 -> ErrorCode.UNAUTHORIZED;
+            case 403 -> ErrorCode.FORBIDDEN;
+            case 404 -> ErrorCode.NOT_FOUND;
+            case 405 -> ErrorCode.METHOD_NOT_ALLOWED;
+            case 409 -> ErrorCode.CONFLICT;
+            case 413 -> ErrorCode.PAYLOAD_TOO_LARGE;
+            case 415 -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+            default -> ErrorCode.INTERNAL_ERROR;
+        };
+        return toResponse(errorDescriptorResolver.resolve(mapped, request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)
@@ -127,11 +166,11 @@ public class ApiExceptionHandler {
             HttpServletRequest request
     ) {
         log.error("Unhandled API exception path={}", request.getRequestURI(), ex);
-        ProblemDetail problem = problemDetailFactory.create(ErrorCode.INTERNAL_ERROR, request.getRequestURI());
-        return toResponse(problem);
+        return toResponse(errorDescriptorResolver.resolve(ErrorCode.INTERNAL_ERROR, request.getRequestURI()));
     }
 
-    private ResponseEntity<ProblemDetail> toResponse(ProblemDetail problem) {
+    private ResponseEntity<ProblemDetail> toResponse(ErrorDescriptor descriptor) {
+        ProblemDetail problem = ProblemDetailMapper.from(descriptor);
         return ResponseEntity.status(problem.getStatus())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);

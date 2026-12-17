@@ -7,7 +7,7 @@ spring:
     basename: messages
     encoding: UTF-8
     fallback-to-system-locale: false
-    use-code-as-default-message: false
+    use-code-as-default-message: true
   mvc:
     problemdetails:
       enabled: true
@@ -20,6 +20,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Requires EC2 port 8080 Security Group to accept inbound traffic ONLY from ALB (no direct public access).
   forward-headers-strategy: framework
   error:
     whitelabel:
@@ -44,7 +45,8 @@ app:
     zero-build-cdn-base-url: ${ZERO_BUILD_CDN_BASE_URL:https://cdn.jsdelivr.net/gh/0builddotdev/0build}
   jwt:
     issuer: ${JWT_ISSUER:spring4aws}
-    secret: ${JWT_SECRET:local-dev-only-change-this-32-byte-minimum-secret-key!}
+    # No default here: prod must explicitly inject JWT_SECRET (fail-fast). Local default lives in application-local.yaml.
+    secret: ${JWT_SECRET}
     access-expiration-seconds: ${JWT_ACCESS_EXPIRATION_SECONDS:3600}
   cookie:
     name: ${AUTH_COOKIE_NAME:ACCESS_TOKEN}

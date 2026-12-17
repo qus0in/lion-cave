@@ -31,13 +31,29 @@ public class RequestLoggingMdcFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         String requestId = resolveRequestId(request);
+        long startNanos = System.nanoTime();
         MDC.put(MDC_REQUEST_ID_KEY, requestId);
         response.setHeader(REQUEST_ID_HEADER, requestId);
         try {
             filterChain.doFilter(request, response);
         } finally {
+            long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
+            logAccess(request, response, durationMs);
             MDC.remove(MDC_REQUEST_ID_KEY);
         }
+    }
+
+    private void logAccess(HttpServletRequest request, HttpServletResponse response, long durationMs) {
+        String uri = request.getRequestURI();
+        if (isStaticResource(uri)) {
+            log.debug("HTTP {} {} -> {} ({}ms)", request.getMethod(), uri, response.getStatus(), durationMs);
+            return;
+        }
+        log.info("HTTP {} {} -> {} ({}ms)", request.getMethod(), uri, response.getStatus(), durationMs);
+    }
+
+    private boolean isStaticResource(String uri) {
+        return uri != null && (uri.startsWith("/css/") || uri.startsWith("/js/") || "/favicon.svg".equals(uri));
     }
 
     private String resolveRequestId(HttpServletRequest request) {
@@ -48,6 +64,6 @@ public class RequestLoggingMdcFilter extends OncePerRequestFilter {
                 return trimmed;
             }
         }
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        return UUID.randomUUID().toString();
     }
 }

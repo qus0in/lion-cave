@@ -1,5 +1,6 @@
 package net.likelion.spring4aws.infra.config.properties;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -16,4 +17,9 @@ public record AppChatProperties(
         @NotBlank String loungeChannel,
         @NotBlank String sessionEvictedChannel
 ) {
+
+    @AssertTrue(message = "defaultPageSize must be less than or equal to maxPageSize")
+    public boolean isPageSizeRangeValid() {
+        return defaultPageSize <= maxPageSize;
+    }
 }

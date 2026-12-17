@@ -7,7 +7,10 @@ import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.likelion.spring4aws.domain.error.ErrorCode;
-import net.likelion.spring4aws.ui.advice.ProblemDetailFactory;
+import net.likelion.spring4aws.domain.error.ErrorDescriptor;
+import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
+import net.likelion.spring4aws.infra.web.HttpRequestClassifier;
+import net.likelion.spring4aws.infra.web.ProblemDetailConverter;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
 
-    private final ProblemDetailFactory problemDetailFactory;
+    private final ErrorDescriptorResolver errorDescriptorResolver;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -29,9 +32,10 @@ public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
             HttpServletResponse response,
             AccessDeniedException accessDeniedException
     ) throws IOException {
-        if (ProblemDetailAuthenticationEntryPoint.isApiRequest(request)) {
+        if (HttpRequestClassifier.isApiRequest(request)) {
             log.warn("Forbidden API access path={}", request.getRequestURI());
-            ProblemDetail problem = problemDetailFactory.create(ErrorCode.FORBIDDEN, request.getRequestURI());
+            ErrorDescriptor descriptor = errorDescriptorResolver.resolve(ErrorCode.FORBIDDEN, request.getRequestURI());
+            ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

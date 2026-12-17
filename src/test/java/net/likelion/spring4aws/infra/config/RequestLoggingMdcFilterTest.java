@@ -43,8 +43,8 @@ class RequestLoggingMdcFilterTest {
         }
 
         @Test
-        @DisplayName("CRLF 로그 인젝션 문자열이 들어오면 무시하고 안전한 신규 ID를 발급한다")
-        void rejectsLogInjectionHeaderAndGeneratesSafeId() throws Exception {
+        @DisplayName("CRLF 로그 인젝션 문자열이 들어오면 무시하고 안전한 전체 UUID를 발급한다")
+        void rejectsLogInjectionHeaderAndGeneratesUuid() throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
             request.addHeader(RequestLoggingMdcFilter.REQUEST_ID_HEADER, "evil\r\nlevel=ERROR forged");
@@ -57,7 +57,8 @@ class RequestLoggingMdcFilterTest {
             filter.doFilter(request, response, chain);
 
             // then
-            assertThat(capturedInChain.get()).matches("^[a-f0-9]{12}$");
+            assertThat(capturedInChain.get())
+                    .matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
             assertThat(response.getHeader(RequestLoggingMdcFilter.REQUEST_ID_HEADER))
                     .isEqualTo(capturedInChain.get());
             assertThat(MDC.get(RequestLoggingMdcFilter.MDC_REQUEST_ID_KEY)).isNull();

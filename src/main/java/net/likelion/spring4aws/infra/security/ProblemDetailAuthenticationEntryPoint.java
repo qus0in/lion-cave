@@ -7,7 +7,10 @@ import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.likelion.spring4aws.domain.error.ErrorCode;
-import net.likelion.spring4aws.ui.advice.ProblemDetailFactory;
+import net.likelion.spring4aws.domain.error.ErrorDescriptor;
+import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
+import net.likelion.spring4aws.infra.web.HttpRequestClassifier;
+import net.likelion.spring4aws.infra.web.ProblemDetailConverter;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.AuthenticationException;
@@ -20,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-    private final ProblemDetailFactory problemDetailFactory;
+    private final ErrorDescriptorResolver errorDescriptorResolver;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -29,9 +32,10 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
-        if (isApiRequest(request)) {
+        if (HttpRequestClassifier.isApiRequest(request)) {
             log.warn("Unauthorized API access path={}", request.getRequestURI());
-            ProblemDetail problem = problemDetailFactory.create(ErrorCode.UNAUTHORIZED, request.getRequestURI());
+            ErrorDescriptor descriptor = errorDescriptorResolver.resolve(ErrorCode.UNAUTHORIZED, request.getRequestURI());
+            ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
@@ -39,15 +43,5 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             return;
         }
         response.sendRedirect("/login");
-    }
-
-    static boolean isApiRequest(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        if (uri != null && uri.startsWith("/api/")) {
-            return true;
-        }
-        String accept = request.getHeader("Accept");
-        return accept != null && (accept.contains(MediaType.APPLICATION_JSON_VALUE)
-                || accept.contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
 }

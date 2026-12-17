@@ -22,7 +22,7 @@
         <!-- Single-line structured stdout for Docker awslogs driver / CloudWatch Logs Insights -->
         <appender name="PROD_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
-                <pattern>ts=%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} level=%-5level app=${APP_NAME} reqId=%X{requestId:--} thread=%thread logger=%logger{36} msg="%replace(%msg){'[\r\n]+', ' '}" %replace(%wEx){'[\r\n]+', ' | '}%n</pattern>
+                <pattern>ts=%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} level=%-5level app=${APP_NAME} reqId=%X{requestId:--} thread=%thread logger=%logger{36} msg="%replace(%replace(%msg){'"', '\\"'}){'[\r\n]+', ' '}" %replace(%wEx){'[\r\n]+', ' | '}%n</pattern>
             </encoder>
         </appender>
 

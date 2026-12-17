@@ -38,6 +38,8 @@ management:
       show-details: always
 
 app:
+  jwt:
+    secret: ${JWT_SECRET:local-dev-only-change-this-32-byte-minimum-secret-key!}
   cookie:
     secure: false
   storage:

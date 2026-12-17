@@ -46,10 +46,11 @@ class Spring4awsApplicationTests {
     void contextLoads() {
         assertThat(jpaQueryFactory).isNotNull();
         assertThat(appUiProperties.zeroBuildDistBaseUrl()).contains("/dist");
-        assertThat(appJwtProperties.secret()).hasSizeGreaterThanOrEqualTo(32);
+        assertThat(appJwtProperties.isSecretByteLengthValid()).isTrue();
         assertThat(appCookieProperties.httpOnly()).isTrue();
+        assertThat(appCookieProperties.sameSite()).isEqualTo(AppCookieProperties.SameSite.LAX);
         assertThat(appAvatarProperties.allowedContentTypes()).contains("image/png", "image/jpeg", "image/webp");
-        assertThat(appStorageProperties.type()).isEqualTo("memory");
+        assertThat(appStorageProperties.type()).isEqualTo(AppStorageProperties.StorageType.MEMORY);
         assertThat(appChatProperties.maxMessageLength()).isPositive();
     }
 }

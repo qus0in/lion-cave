@@ -1,7 +1,6 @@
 package net.likelion.spring4aws.smoke;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -17,23 +16,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Tag("smoke")
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("0.1.0 기반 웹·Actuator·보안 스모크 테스트")
+@DisplayName("0.1.1 기반 웹·Actuator·보안·커스텀 에러 스모크 테스트")
 class FoundationWebSmokeTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Nested
-    @DisplayName("Actuator 헬스체크 엔드포인트")
+    @DisplayName("Actuator 헬스체크 및 접근 제한")
     class ActuatorHealth {
 
         @Test
-        @DisplayName("GET /actuator/health는 200 UP 상태를 반환한다")
+        @DisplayName("GET /actuator/health는 200 UP 상태와 X-Request-Id 헤더를 반환한다")
         void healthIsUp() throws Exception {
             mockMvc.perform(get("/actuator/health"))
                     .andExpect(status().isOk())
@@ -42,25 +42,62 @@ class FoundationWebSmokeTest {
         }
 
         @Test
-        @DisplayName("허용하지 않은 Actuator 엔드포인트(/actuator/env)는 200으로 노출되지 않는다")
-        void envEndpointIsNotExposed() throws Exception {
-            mockMvc.perform(get("/actuator/env"))
-                    .andExpect(status().is(not(200)));
+        @WithMockUser
+        @DisplayName("허용하지 않은 Actuator 엔드포인트(/actuator/env)는 인증 사용자에게도 403 ProblemDetail로 차단된다")
+        void envEndpointIsDeniedWith403ProblemDetail() throws Exception {
+            mockMvc.perform(get("/actuator/env").accept(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         }
     }
 
     @Nested
-    @DisplayName("SSR 기본 화면 및 정적 리소스")
-    class BaseUi {
+    @DisplayName("SSR 기본 화면, 보안 헤더 및 커스텀 404 에러 페이지")
+    class BaseUiAndErrorPages {
 
         @Test
-        @DisplayName("GET /는 Thymeleaf i18n 문구, 0build CDN, favicon.svg를 포함해 렌더링한다")
-        void rendersHomePageWithZeroBuildAndMessages() throws Exception {
+        @DisplayName("GET /는 사자굴 타이틀, Thymeleaf i18n 문구, 0build CDN, CSP/Referrer 헤더를 포함한다")
+        void rendersHomePageWithZeroBuildAndSecurityHeaders() throws Exception {
             mockMvc.perform(get("/"))
                     .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Security-Policy", containsString("cdn.jsdelivr.net")))
+                    .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                    .andExpect(content().string(containsString("사자굴")))
                     .andExpect(content().string(containsString("함께 모여 가볍게 이야기하는 공간")))
                     .andExpect(content().string(containsString("/dist/css/kit.min.css")))
                     .andExpect(content().string(containsString("/favicon.svg")));
+        }
+
+        @Test
+        @DisplayName("GET /login 및 /signup은 데드링크 없이 200 HTML을 렌더링한다")
+        void rendersLoginAndSignupPages() throws Exception {
+            mockMvc.perform(get("/login"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("로그인")));
+            mockMvc.perform(get("/signup"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("간편 회원가입")));
+        }
+
+        @Test
+        @DisplayName("존재하지 않는 웹 경로에 HTML Accept 요청 시 커스텀 404 에러 페이지(0build 포함)를 렌더링한다")
+        void rendersCustom404HtmlPage() throws Exception {
+            mockMvc.perform(get("/non-existent-page").accept(MediaType.TEXT_HTML))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                    .andExpect(content().string(containsString("페이지를 찾을 수 없습니다")))
+                    .andExpect(content().string(containsString("/dist/css/kit.min.css")));
+        }
+
+        @Test
+        @DisplayName("존재하지 않는 경로에 JSON Accept 요청 시 404 ProblemDetail을 반환한다")
+        void returns404ProblemDetailForJsonAccept() throws Exception {
+            mockMvc.perform(get("/non-existent-resource").accept(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.status").value(404))
+                    .andExpect(jsonPath("$.code").value("NOT_FOUND"));
         }
 
         @Test

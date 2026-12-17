@@ -54,7 +54,10 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    description = 'Runs unit tests (excluding smoke and regression suites to avoid duplicate runs).'
+    useJUnitPlatform {
+        excludeTags 'smoke', 'regression'
+    }
 }
 
 tasks.register('smokeTest', Test) {
@@ -75,4 +78,8 @@ tasks.register('regressionTest', Test) {
     useJUnitPlatform {
         includeTags 'regression'
     }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('smokeTest'), tasks.named('regressionTest')
 }
