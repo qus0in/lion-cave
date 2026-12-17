@@ -48,3 +48,4 @@ cp .env.example .env
 - [ADR-0011](./adr/0011-problem-details-error-handling-and-jpa-dirty-checking.md): `ProblemDetail` 기반 예외 처리, 커스텀 에러 페이지 및 JPA 더티 체킹 원칙
 - [ADR-0012](./adr/0012-observability-actuator-logback-and-di-convention.md): Actuator 헬스체크, SLF4J/Logback 로깅 및 `@RequiredArgsConstructor` 생성자 주입 컨벤션
 - [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일
+- [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일

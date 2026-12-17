@@ -102,6 +102,8 @@ docker buildx build \
   - Deregistration Delay: 30~60초 (배포 시 기존 연결 정리)
 - **컨테이너 로깅**: `logback-spring.xml`(`prod` 프로파일)에서 `stdout` 단일 라인 구조화 포맷으로 출력하고, Docker 내장 **`awslogs` 로깅 드라이버**(`mode=non-blocking`)를 통해 추가 에이전트 메모리 부담 없이 CloudWatch Logs(`/spring4aws/prod/app`)로 전송합니다.
 - **ALB Idle Timeout**: 기본 60초 대신 **120~300초**로 상향하고, 서버는 25~30초마다 SSE Heartbeat 이벤트를 전송해 연결이 끊어지지 않게 유지합니다.
+- **보안 그룹 & `X-Forwarded-*` 전제조건**: 애플리케이션이 `server.forward-headers-strategy=framework`를 사용하므로, EC2 인스턴스의 `8080` 포트는 **반드시 ALB 보안 그룹으로부터의 인바운드만 허용**해야 합니다(퍼블릭 직접 접근 차단으로 `X-Forwarded-For`/`Proto` 스푸핑 방지).
+- **운영 프로파일 강제**: Docker 컨테이너 실행 시 `.env` 또는 `ENV`로 `SPRING_PROFILES_ACTIVE=prod`와 강력한 `JWT_SECRET`을 반드시 지정합니다(`prod`에서는 `JWT_SECRET` 누락 시 기동 즉시 fail-fast).
 - **Sticky Session**: HttpOnly JWT + Valkey Pub/Sub 구조로 완전 무상태이므로 **불필요(비활성화)**.
 
 ---
