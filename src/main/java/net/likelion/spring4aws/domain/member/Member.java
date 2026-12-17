@@ -26,7 +26,7 @@ public class Member {
     @Column(name = "username", nullable = false, unique = true, length = 30)
     private String username;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Column(name = "avatar_key", length = 255)
@@ -52,6 +52,14 @@ public class Member {
             throw new IllegalArgumentException("passwordHash must not be blank");
         }
         return new Member(normalizedUsername, passwordHash);
+    }
+
+    public void updatePasswordHash(String newPasswordHash) {
+        if (newPasswordHash == null || newPasswordHash.isBlank()) {
+            throw new IllegalArgumentException("passwordHash must not be blank");
+        }
+        this.passwordHash = newPasswordHash;
+        this.updatedAt = Instant.now();
     }
 
     public void updateAvatar(String newAvatarKey) {

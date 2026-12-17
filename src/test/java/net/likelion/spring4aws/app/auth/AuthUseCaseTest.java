@@ -125,6 +125,25 @@ class AuthUseCaseTest {
         }
 
         @Test
+        @DisplayName("비밀번호 해시 업그레이드 대상이면 로그인 시 JPA 더티 체킹으로 해시를 투명 갱신한다")
+        void upgradesPasswordHashOnLoginViaDirtyChecking() {
+            Member member = Member.register("lion01", "{bcrypt}old-hash");
+            setMemberId(member, 10L);
+            given(memberRepository.findByUsername("lion01")).willReturn(Optional.of(member));
+            given(passwordHasherPort.matches("secret123", "{bcrypt}old-hash")).willReturn(true);
+            given(passwordHasherPort.upgradeEncoding("{bcrypt}old-hash")).willReturn(true);
+            given(passwordHasherPort.encode("secret123")).willReturn("{argon2}new-hash");
+            given(tokenProviderPort.accessExpirationSeconds()).willReturn(3600L);
+            given(activeSessionPort.register(eq(10L), anyString(), eq(Duration.ofSeconds(3600L))))
+                    .willReturn(Optional.empty());
+            given(tokenProviderPort.issueAccessToken(eq(10L), eq("lion01"), anyString())).willReturn("jwt");
+
+            authUseCase.login("lion01", "secret123");
+
+            assertThat(member.getPasswordHash()).isEqualTo("{argon2}new-hash");
+        }
+
+        @Test
         @DisplayName("비밀번호가 일치하지 않으면 UNAUTHORIZED 예외를 던진다")
         void rejectsWrongPassword() {
             Member member = Member.register("lion01", "hashed-pw");

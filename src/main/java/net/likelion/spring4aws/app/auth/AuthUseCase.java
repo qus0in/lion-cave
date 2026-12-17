@@ -51,7 +51,7 @@ public class AuthUseCase {
         return issueSingleSession(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResult login(String rawUsername, String rawPassword) {
         if (rawUsername == null || rawUsername.isBlank() || rawPassword == null || rawPassword.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "error.auth.invalid-credentials");
@@ -63,6 +63,11 @@ public class AuthUseCase {
         if (!passwordHasherPort.matches(rawPassword, member.getPasswordHash())) {
             log.warn("Failed login attempt username={}", normalizedUsername);
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "error.auth.invalid-credentials");
+        }
+
+        if (passwordHasherPort.upgradeEncoding(member.getPasswordHash())) {
+            member.updatePasswordHash(passwordHasherPort.encode(rawPassword));
+            log.info("Upgraded password hash via dirty checking memberId={}", member.getId());
         }
 
         AuthResult result = issueSingleSession(member);

@@ -54,6 +54,16 @@ app:
     secure: ${AUTH_COOKIE_SECURE:false}
     same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
     path: /
+  password:
+    algorithm: ${APP_PASSWORD_ALGORITHM:bcrypt}
+    bcrypt-strength: ${APP_PASSWORD_BCRYPT_STRENGTH:10}
+    upgrade-on-login: ${APP_PASSWORD_UPGRADE_ON_LOGIN:true}
+    argon2:
+      salt-length: ${APP_PASSWORD_ARGON2_SALT_LENGTH:16}
+      hash-length: ${APP_PASSWORD_ARGON2_HASH_LENGTH:32}
+      parallelism: ${APP_PASSWORD_ARGON2_PARALLELISM:1}
+      memory-kib: ${APP_PASSWORD_ARGON2_MEMORY_KIB:16384}
+      iterations: ${APP_PASSWORD_ARGON2_ITERATIONS:2}
   avatar:
     max-size-bytes: ${APP_AVATAR_MAX_SIZE_BYTES:5242880}
     allowed-content-types:

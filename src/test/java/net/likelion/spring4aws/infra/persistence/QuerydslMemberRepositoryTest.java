@@ -22,14 +22,16 @@ class QuerydslMemberRepositoryTest {
     private MemberRepositoryAdapter memberRepository;
 
     @Test
-    @DisplayName("Flyway V1__init.sql 스키마 위에서 OpenFeign QueryDSL로 username 조회 및 존재 여부를 검증한다")
+    @DisplayName("Flyway V1__init.sql 스키마 위에서 120자 이상 Argon2id 해시 저장 및 OpenFeign QueryDSL username 조회를 검증한다")
     void findsAndChecksExistenceByUsernameViaQuerydsl() {
-        Member saved = memberRepository.save(Member.register("querydsl_lion", "$2a$10$dummyhash"));
+        String longArgon2Hash = "{argon2}$argon2id$v=19$m=16384,t=2,p=1$" + "a".repeat(90);
+        Member saved = memberRepository.save(Member.register("querydsl_lion", longArgon2Hash));
 
         Optional<Member> found = memberRepository.findByUsername("querydsl_lion");
 
         assertThat(found).isPresent();
         assertThat(found.get().getId()).isEqualTo(saved.getId());
+        assertThat(found.get().getPasswordHash()).isEqualTo(longArgon2Hash);
         assertThat(memberRepository.existsByUsername("querydsl_lion")).isTrue();
         assertThat(memberRepository.existsByUsername("nobody")).isFalse();
     }
