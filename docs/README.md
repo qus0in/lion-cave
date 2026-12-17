@@ -10,6 +10,7 @@
 - [Docker 멀티플랫폼 및 AWS 배포 · 운영 가이드](./deployment-aws.md) — 멀티플랫폼 Docker 빌드, `.env` 명세, EC2 `t4g.small` 2대 ASG + ALB + CloudFront/S3 OAC + ElastiCache for Valkey 운영 청사진
 - [0.1.0 리뷰](./review-0.1.0.md) — 기반 설정·관측성·예외 처리·공통 UI 마일스톤 점검 결과와 P0/P1/P2 개선점 (2026-12-17)
 - [0.2.2 조치 보고서](./review-0.2.2.md) — 0.2.1 리뷰 지적사항 조치 결과와 유지 결정 기록 (2026-12-17)
+- [0.3.0 리뷰](./review-0.3.0.md) — 아바타 업로드·스토리지·테마·유동 JWT 점검 결과와 P1/P2 개선점 (2026-12-17)
 
 ## 로컬 실행 방법
 
