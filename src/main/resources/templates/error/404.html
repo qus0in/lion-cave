@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(#{error.page.404.title}, ~{::section})}">
+<body>
+<section class="center-stage">
+    <div class="surface-card center-stage__card">
+        <span class="status-pill status-pill--warning">404 Not Found</span>
+        <p class="error-code-display">404</p>
+        <h1 class="page-title" th:text="#{error.page.404.title}"></h1>
+        <p class="page-description" th:text="#{error.page.404.description}"></p>
+        <div class="action-row">
+            <a class="btn btn--primary" th:href="@{/}" th:text="#{ui.action.home}"></a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

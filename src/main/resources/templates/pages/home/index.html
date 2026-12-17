@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(#{ui.home.title}, ~{::section})}">
+<body>
+<section class="center-stage">
+    <div class="surface-card center-stage__card">
+        <span class="status-pill status-pill--success" th:text="#{ui.home.badge.ready}"></span>
+        <h1 class="page-title" th:text="#{ui.home.title}"></h1>
+        <p class="page-description" th:text="#{ui.home.description}"></p>
+        <div class="action-row">
+            <a class="btn btn--primary" th:href="@{/signup}" th:text="#{ui.home.cta.signup}"></a>
+            <a class="btn btn--neutral" th:href="@{/login}" th:text="#{ui.home.cta.login}"></a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

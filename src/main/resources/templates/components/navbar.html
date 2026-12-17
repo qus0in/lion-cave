@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="app-navbar" th:fragment="navbar">
+    <div class="app-navbar__inner">
+        <a class="app-brand" th:href="@{/}">
+            <img class="app-brand__icon" th:src="@{/favicon.svg}" th:alt="#{app.name}">
+            <span th:text="#{app.name}">spring4aws</span>
+        </a>
+        <nav class="app-nav__links">
+            <a class="app-nav__link" th:href="@{/login}" th:text="#{ui.nav.login}">로그인</a>
+            <a class="app-nav__link" th:href="@{/signup}" th:text="#{ui.nav.signup}">회원가입</a>
+        </nav>
+    </div>
+</header>
+</body>
+</html>

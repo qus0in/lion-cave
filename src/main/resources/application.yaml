@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: spring4aws
+  profiles:
+    default: local
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    use-code-as-default-message: false
+  mvc:
+    problemdetails:
+      enabled: true
+  jpa:
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: ${APP_AVATAR_MAX_FILE_SIZE:5MB}
+      max-request-size: ${APP_AVATAR_MAX_REQUEST_SIZE:6MB}
+
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  ui:
+    zero-build-version: ${ZERO_BUILD_VERSION:0.8.14}
+    zero-build-cdn-base-url: ${ZERO_BUILD_CDN_BASE_URL:https://cdn.jsdelivr.net/gh/0builddotdev/0build}
+  jwt:
+    issuer: ${JWT_ISSUER:spring4aws}
+    secret: ${JWT_SECRET:local-dev-only-change-this-32-byte-minimum-secret-key!}
+    access-expiration-seconds: ${JWT_ACCESS_EXPIRATION_SECONDS:3600}
+  cookie:
+    name: ${AUTH_COOKIE_NAME:ACCESS_TOKEN}
+    http-only: true
+    secure: ${AUTH_COOKIE_SECURE:false}
+    same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
+    path: /
+  avatar:
+    max-size-bytes: ${APP_AVATAR_MAX_SIZE_BYTES:5242880}
+    allowed-content-types:
+      - image/jpeg
+      - image/png
+      - image/webp
+    allowed-extensions:
+      - jpg
+      - jpeg
+      - png
+      - webp
+  storage:
+    type: ${APP_STORAGE_TYPE:memory}
+    bucket: ${AWS_S3_BUCKET:}
+    cloud-front-base-url: ${CLOUDFRONT_BASE_URL:}
+    local-serve-path: ${APP_STORAGE_LOCAL_SERVE_PATH:/local-storage}
+  chat:
+    max-message-length: ${APP_CHAT_MAX_MESSAGE_LENGTH:1000}
+    default-page-size: ${APP_CHAT_DEFAULT_PAGE_SIZE:30}
+    max-page-size: ${APP_CHAT_MAX_PAGE_SIZE:100}
+    sse-timeout-millis: ${APP_CHAT_SSE_TIMEOUT_MILLIS:1800000}
+    heartbeat-interval-millis: ${APP_CHAT_HEARTBEAT_INTERVAL_MILLIS:25000}
+    lounge-channel: ${APP_CHAT_LOUNGE_CHANNEL:chat:lounge}
+    session-evicted-channel: ${APP_CHAT_SESSION_EVICTED_CHANNEL:auth:session-evicted}

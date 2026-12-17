@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(#{error.page.default.title}, ~{::section})}">
+<body>
+<section class="center-stage">
+    <div class="surface-card center-stage__card">
+        <span class="status-pill status-pill--danger" th:text="${status != null ? status : 'ERROR'}"></span>
+        <h1 class="page-title" th:text="#{error.page.default.title}"></h1>
+        <p class="page-description" th:text="#{error.page.default.description}"></p>
+        <div class="action-row">
+            <a class="btn btn--primary" th:href="@{/}" th:text="#{ui.action.home}"></a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

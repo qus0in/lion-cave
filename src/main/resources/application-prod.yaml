@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${VALKEY_HOST}
+      port: ${VALKEY_PORT:6379}
+      ssl:
+        enabled: ${VALKEY_SSL_ENABLED:true}
+  cache:
+    type: redis
+    redis:
+      time-to-live: ${APP_CACHE_TTL:10m}
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-northeast-2}
+      s3:
+        enabled: true
+  thymeleaf:
+    cache: true
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  cookie:
+    secure: ${AUTH_COOKIE_SECURE:true}
+  storage:
+    type: s3
+    bucket: ${AWS_S3_BUCKET}
+    cloud-front-base-url: ${CLOUDFRONT_BASE_URL}

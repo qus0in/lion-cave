@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="false">
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="spring4aws"/>
+
+    <springProfile name="local | default">
+        <appender name="LOCAL_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} %highlight(%-5level) [%thread] [%X{requestId:--}] %cyan(%logger{36}) - %msg%n</pattern>
+            </encoder>
+        </appender>
+
+        <logger name="net.likelion.spring4aws" level="DEBUG"/>
+        <logger name="org.springframework.security" level="INFO"/>
+        <logger name="org.hibernate.SQL" level="DEBUG"/>
+
+        <root level="INFO">
+            <appender-ref ref="LOCAL_CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="prod">
+        <!-- Single-line structured stdout for Docker awslogs driver / CloudWatch Logs Insights -->
+        <appender name="PROD_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>ts=%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} level=%-5level app=${APP_NAME} reqId=%X{requestId:--} thread=%thread logger=%logger{36} msg="%replace(%msg){'[\r\n]+', ' '}" %replace(%wEx){'[\r\n]+', ' | '}%n</pattern>
+            </encoder>
+        </appender>
+
+        <logger name="net.likelion.spring4aws" level="INFO"/>
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.hibernate" level="WARN"/>
+
+        <root level="INFO">
+            <appender-ref ref="PROD_STDOUT"/>
+        </root>
+    </springProfile>
+</configuration>

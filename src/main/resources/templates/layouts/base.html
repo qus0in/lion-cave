@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(pageTitle, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · ' + #{app.name}">spring4aws</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:if="${zeroBuildDistBaseUrl != null}"
+          th:href="${zeroBuildDistBaseUrl + '/css/kit.min.css'}">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{components/navbar :: navbar}"></header>
+    <main class="app-main" th:insert="${content}"></main>
+</div>
+<script th:if="${zeroBuildDistBaseUrl != null}"
+        th:src="${zeroBuildDistBaseUrl + '/js/core.iife.js'}" defer></script>
+<script th:if="${zeroBuildDistBaseUrl != null}"
+        th:src="${zeroBuildDistBaseUrl + '/js/essentials.iife.js'}" defer></script>
+<script th:if="${zeroBuildDistBaseUrl != null}"
+        th:src="${zeroBuildDistBaseUrl + '/js/pack/toast.iife.js'}" defer></script>
+</body>
+</html>
