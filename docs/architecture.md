@@ -158,6 +158,7 @@ sequenceDiagram
 2. 이전 활성 `sid`가 존재하면 `SessionEvictedEvent(memberId, previousSid)`를 브로커(`local`: 인메모리, `prod`: Valkey Pub/Sub `auth:session-evicted`)로 발행합니다.
 3. 모든 EC2 인스턴스의 SSE 레지스트리가 해당 `(memberId, previousSid)`의 열린 `SseEmitter`에 `event: session-expired`를 전송하고 연결을 종료합니다.
 4. 이후 구 기기의 모든 HTTP/API 요청은 JWT의 `sid`와 `ActiveSessionPort`의 활성 `sid` 불일치로 거부(`401` 또는 `/login?reason=duplicate_login` 리다이렉트)되며, 로그아웃은 `clearIfMatches(memberId, currentSid)`로 경합 조건을 방지합니다. (상세: [ADR-0009](./adr/0009-single-active-session-multi-login-restriction.md))
+5. **쿠키 허용 여부에 따른 유동적 JWT 전송**: 기본은 `HttpOnly` 쿠키를 사용하되, 클라이언트가 쿠키 차단을 감지해 `X-Auth-Transport: bearer`로 요청하고 `app.jwt.allow-bearer-fallback=true`인 경우에만 `sessionStorage` + `Authorization: Bearer`(+ SSE `fetch` ReadableStream) 폴백을 지원합니다. (상세: [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md))
 
 ---
 

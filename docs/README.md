@@ -49,5 +49,9 @@ cp .env.example .env
 - [ADR-0012](./adr/0012-observability-actuator-logback-and-di-convention.md): Actuator 헬스체크, SLF4J/Logback 로깅 및 `@RequiredArgsConstructor` 생성자 주입 컨벤션
 - [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일
 - [ADR-0014](./adr/0014-password-hashing-delegating-bcrypt-argon2.md): `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략
+- [ADR-0015](./adr/0015-theme-and-browser-storage-strategy.md): 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담
+- [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md): 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백)
 - [ADR-0013](./adr/0013-use-amazon-corretto-21-on-graviton2.md): AWS 환경 정렬을 위한 Amazon Corretto 21 및 Graviton2(ARM64) 런타임 통일
 - [ADR-0014](./adr/0014-password-hashing-delegating-bcrypt-argon2.md): `DelegatingPasswordEncoder` + `bcprov-jdk18on` 기반 BCrypt ↔ Argon2id 무중단 비밀번호 해싱 전략
+- [ADR-0015](./adr/0015-theme-and-browser-storage-strategy.md): 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담
+- [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md): 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백)

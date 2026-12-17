@@ -257,3 +257,18 @@ src/main/resources/
 
 - `server.error.whitelabel.enabled=false`로 기본 Whitelabel 페이지를 비활성화하고 `templates/error/{403,404,500,error}.html`을 제공합니다([ADR-0011](./adr/0011-problem-details-error-handling-and-jpa-dirty-checking.md)).
 - 에러 페이지 역시 `layouts/base.html`과 동일한 무채색 캔버스 위에서 상태 코드별 시맨틱 컬러(403/500: `#EE4266`, 404: `#FFD23F` 배지)와 `messages.properties` 문구, 그리고 라운지/로그인 복귀 CTA 버튼(`#540D6E`)을 제공합니다.
+
+---
+
+## 6. 라이트/다크 모드 및 브라우저 저장소 계획
+
+상세 결정은 [ADR-0015](./adr/0015-theme-and-browser-storage-strategy.md) 및 [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md)을 따릅니다.
+
+- **라이트/다크 테마 (`[data-theme="light|dark"]`)**:
+  - `system`(OS 기본) / `light` / `dark` 3모드 지원, 네비게이션 토글에 Lucide `<z-icon>`(`monitor` / `sun` / `moon`) 배치.
+  - 다크 모드 무채색 팔레트(`#0F0F12` 캔버스, `#18181B` 서피스, `#232329` 서브틀, `#2E2E36` 보더, `#F4F4F5` 기본 잉크, `#A1A1AA` 보조 잉크)와 다크 전용 Coolors 강조/틴트 토큰을 `tokens.css`에 병행 정의.
+  - FOUC 방지를 위해 초경량 외부 스크립트 `static/js/theme-init.js`를 `<head>` 상단에서 로드(인라인 스크립트 금지·CSP `'self'` 유지).
+- **클라이언트 저장소 역할 (`static/js/client-storage.js`)**:
+  - `localStorage`: 영속 UI 환경설정 (`theme`, `fontScale`, `chatDensity`, `toastSound`).
+  - `sessionStorage`: 탭 수명 임시 데이터 (`chat.draft`, `auth.returnUrl`, 쿠키 차단 시 폴백 JWT Bearer 토큰).
+  - `IndexedDB`: 최근 라운지 메시지 로컬 캐시(최대 200건 LRU), 아바타 업로드 임시 블롭 초안, 오프라인 재전송 대기열(Outbox). 로그아웃 시 `sessionStorage`와 `IndexedDB` 채팅 캐시는 즉시 비움.
