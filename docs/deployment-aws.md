@@ -154,12 +154,15 @@ Linux 호스트에 Docker, Bash, `flock`을 설치하고 배포할 버전을 체
 
 ## 6. 배포 후 스모크 검증 체크리스트
 
-통합/E2E 자동 테스트를 생략하는 대신([ADR-0008](./adr/0008-testing-strategy-tdd-bdd-unit-regression-smoke.md)), AWS 배포 직후 아래 항목을 반드시 확인합니다.
+2026-12-18 서울 리전에서 v1.0.0을 배포한 뒤 확인한 항목입니다. 비어 있는 항목은 이번 운영 검증에서 확인하지 않았습니다.
 
-- [ ] ALB Target Group 내 EC2 2대 모두 `/actuator/health` `Healthy` 상태 확인
+- [x] ALB Target Group 내 EC2 2대 모두 `/actuator/health` `Healthy` 상태 확인
+- [x] CloudFront 기본 HTTPS 주소에서 회원가입, 라운지 진입 및 프로필 이미지 초기화 후 S3 객체 삭제 확인
+- [x] 두 서버의 DB 초기화 후 EC2 역할에서 DB 관리자 시크릿 읽기 권한 회수 확인
 - [ ] `username`/`password` 신규 가입 및 로그인 후 `ACCESS_TOKEN` 쿠키(`HttpOnly`, `Secure`, `SameSite=Lax`) 발급 확인
-- [ ] 아바타 이미지 업로드 후 S3 객체 생성 및 CloudFront URL로 이미지 정상 표시 확인
+- [x] 아바타 이미지 업로드 후 S3 객체 생성 및 CloudFront URL로 이미지 정상 표시 확인
 - [ ] 브라우저 2개 세션에서 공용 라운지 메시지 전송 시 양쪽(서로 다른 EC2 경유 포함) 실시간 수신 확인
 - [ ] 동일 계정으로 다른 브라우저/시크릿 창에서 재로그인 시 기존 세션의 SSE 스트림 즉시 종료 및 기존 세션 API/페이지 접근 차단 확인
-- [ ] 90초 이상 유휴 상태에서 SSE Heartbeat 유지 및 연결 끊김 없음 확인
-- [ ] CloudWatch Logs(`/spring4aws/prod/app`)에서 EC2 2대의 애플리케이션 로그 스트림 정상 수신 및 보존 기간(Retention) 설정 확인
+- [x] 라운지에서 96초 이상 실시간 연결 상태가 유지되고 종료된 스트림 요청이 없음을 확인
+- [x] 다른 탭에서 로그아웃하면 라운지가 로그인 화면으로 이동하고 회원 API가 401을 반환함을 확인
+- [x] CloudWatch Logs(`/spring4aws/prod/app`)에서 EC2 2대의 애플리케이션 로그 스트림 정상 수신 및 보존 기간(Retention) 설정 확인
