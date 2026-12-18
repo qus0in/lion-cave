@@ -114,4 +114,4 @@ flowchart TB
 - **재연결 시 메시지 복구** — SSE 연결이 복구되면 서버는 브라우저가 마지막으로 받은 메시지 ID를 기준으로 놓친 메시지를 다시 보냅니다. 놓친 메시지가 한 페이지를 넘으면 서버가 `resync` 이벤트를 보내고 브라우저가 최신 메시지 목록을 다시 불러옵니다.
 - **단일 세션** — 같은 계정으로 다시 로그인하면 서버는 기존 세션의 브라우저에 `session-expired` 이벤트를 보내고 해당 SSE 연결을 닫습니다.
 
-[상세 설계서](docs/architecture.md) · [AWS 배포 가이드](docs/deployment-aws.md)
+[상세 설계서](docs/architecture.md) · [AWS 배포 가이드](docs/deployment-aws.md) · [실습 정리에서 발생한 공용 IAM 삭제 위험 회고](docs/postmortem-aws-lab-iam.md)
