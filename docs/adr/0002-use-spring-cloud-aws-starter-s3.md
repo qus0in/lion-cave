@@ -1,6 +1,6 @@
-# ADR-0002: AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입 예정
+# ADR-0002: AWS S3 연동을 위해 `spring-cloud-aws-starter-s3` 4.2.2 도입
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 파일 스토리지 / AWS S3 연동
 - **대상 아티팩트**: `io.awspring.cloud:spring-cloud-aws-starter-s3:4.2.2`

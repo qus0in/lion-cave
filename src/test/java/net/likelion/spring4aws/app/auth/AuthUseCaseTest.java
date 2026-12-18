@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -19,6 +20,7 @@ import net.likelion.spring4aws.domain.member.Member;
 import net.likelion.spring4aws.domain.member.MemberRepository;
 import net.likelion.spring4aws.domain.port.ActiveSessionPort;
 import net.likelion.spring4aws.domain.port.PasswordHasherPort;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.domain.port.SessionEvictionPublisherPort;
 import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,7 +86,7 @@ class AuthUseCaseTest {
             assertThat(result.memberId()).isEqualTo(1L);
             assertThat(result.username()).isEqualTo("lion01");
             assertThat(result.accessToken()).isEqualTo("jwt-token");
-            verify(sessionEvictionPublisherPort, never()).publishSessionEvicted(anyLong(), anyString());
+            verify(sessionEvictionPublisherPort, never()).publishSessionEvicted(anyLong(), anyString(), any());
         }
 
         @Test
@@ -121,7 +123,27 @@ class AuthUseCaseTest {
 
             // then
             assertThat(result.accessToken()).isEqualTo("new-jwt");
-            verify(sessionEvictionPublisherPort).publishSessionEvicted(10L, "old-session-id");
+            verify(sessionEvictionPublisherPort)
+                    .publishSessionEvicted(10L, "old-session-id", SessionEndReason.DUPLICATE_LOGIN);
+        }
+
+        @Test
+        @DisplayName("이전 세션 퇴출 알림 발행이 실패해도 로그인은 성공한다")
+        void loginSucceedsEvenIfEvictionPublishFails() {
+            Member member = Member.register("lion01", "hashed-pw");
+            setMemberId(member, 10L);
+            given(memberRepository.findByUsername("lion01")).willReturn(Optional.of(member));
+            given(passwordHasherPort.matches("secret123", "hashed-pw")).willReturn(true);
+            given(tokenProviderPort.accessExpirationSeconds()).willReturn(3600L);
+            given(activeSessionPort.register(eq(10L), anyString(), eq(Duration.ofSeconds(3600L))))
+                    .willReturn(Optional.of("old-session-id"));
+            given(tokenProviderPort.issueAccessToken(eq(10L), eq("lion01"), anyString())).willReturn("new-jwt");
+            willThrow(new IllegalStateException("broker down")).given(sessionEvictionPublisherPort)
+                    .publishSessionEvicted(10L, "old-session-id", SessionEndReason.DUPLICATE_LOGIN);
+
+            AuthResult result = authUseCase.login("lion01", "secret123");
+
+            assertThat(result.accessToken()).isEqualTo("new-jwt");
         }
 
         @Test
@@ -158,11 +180,29 @@ class AuthUseCaseTest {
         }
     }
 
-    @Test
-    @DisplayName("로그아웃 시 현재 세션 ID와 일치할 때만 활성 세션을 제거한다")
-    void logoutDelegatesToClearIfMatches() {
-        authUseCase.logout(10L, "sid-1");
-        verify(activeSessionPort).clearIfMatches(10L, "sid-1");
+    @Nested
+    @DisplayName("로그아웃 시")
+    class Logout {
+
+        @Test
+        @DisplayName("현재 활성 세션이면 제거하고 열려 있는 스트림을 닫도록 로그아웃 사유로 알린다")
+        void clearsActiveSessionAndNotifiesLogout() {
+            given(activeSessionPort.clearIfMatches(10L, "sid-1")).willReturn(true);
+
+            authUseCase.logout(10L, "sid-1");
+
+            verify(sessionEvictionPublisherPort).publishSessionEvicted(10L, "sid-1", SessionEndReason.LOGOUT);
+        }
+
+        @Test
+        @DisplayName("이미 다른 로그인으로 교체된 세션의 뒤늦은 로그아웃은 아무것도 알리지 않는다")
+        void staleLogoutDoesNotNotify() {
+            given(activeSessionPort.clearIfMatches(10L, "sid-old")).willReturn(false);
+
+            authUseCase.logout(10L, "sid-old");
+
+            verify(sessionEvictionPublisherPort, never()).publishSessionEvicted(anyLong(), anyString(), any());
+        }
     }
 
     private void setMemberId(Member member, Long id) {

@@ -25,14 +25,4 @@ public class AppChatPolicyConfig implements ChatPolicyConfig {
     public int maxPageSize() {
         return chatProperties.maxPageSize();
     }
-
-    @Override
-    public long sseTimeoutMillis() {
-        return chatProperties.sseTimeoutMillis();
-    }
-
-    @Override
-    public long heartbeatIntervalMillis() {
-        return chatProperties.heartbeatIntervalMillis();
-    }
 }

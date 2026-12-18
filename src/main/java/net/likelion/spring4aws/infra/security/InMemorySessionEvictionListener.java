@@ -17,8 +17,8 @@ public class InMemorySessionEvictionListener {
 
     @EventListener
     public void onSessionEvicted(SessionEvictedEvent event) {
-        int evicted = sseEmitterRegistry.evictSession(event.memberId(), event.evictedSessionId());
-        log.info("Session eviction consumed (in-memory) memberId={} evictedSseCount={}",
-                event.memberId(), evicted);
+        int evicted = sseEmitterRegistry.evictSession(event.memberId(), event.evictedSessionId(), event.reason());
+        log.info("Session eviction consumed (in-memory) memberId={} reason={} evictedSseCount={}",
+                event.memberId(), event.reason().code(), evicted);
     }
 }

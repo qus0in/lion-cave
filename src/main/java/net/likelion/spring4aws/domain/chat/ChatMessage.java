@@ -25,6 +25,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ChatMessage {
 
+    /** Length of the {@code content} column; the configurable message limit can never exceed it. */
+    public static final int CONTENT_MAX_LENGTH = 1000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,7 +36,7 @@ public class ChatMessage {
     @JoinColumn(name = "sender_id", nullable = false)
     private Member sender;
 
-    @Column(name = "content", nullable = false, length = 1000)
+    @Column(name = "content", nullable = false, length = CONTENT_MAX_LENGTH)
     private String content;
 
     @CreatedDate

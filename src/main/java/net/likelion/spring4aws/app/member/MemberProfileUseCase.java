@@ -3,6 +3,7 @@ package net.likelion.spring4aws.app.member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.likelion.spring4aws.app.auth.MemberProfileView;
+import net.likelion.spring4aws.app.support.TransactionCallbacks;
 import net.likelion.spring4aws.domain.error.BusinessException;
 import net.likelion.spring4aws.domain.error.ErrorCode;
 import net.likelion.spring4aws.domain.member.AvatarPolicy;
@@ -55,21 +56,23 @@ public class MemberProfileUseCase {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
         String previousAvatarKey = member.getAvatarKey();
-        objectStoragePort.upload(validated.objectKey(), validated.bytes(), validated.contentType());
+        String newAvatarKey = validated.objectKey();
 
-        try {
-            // Persisted via JPA Dirty Checking within @Transactional boundary
-            member.updateAvatar(validated.objectKey());
-        } catch (RuntimeException ex) {
-            objectStoragePort.deleteQuietly(validated.objectKey());
-            throw ex;
+        // Object storage is not transactional, so its cleanup follows the DB outcome: a rollback (including a
+        // failed commit) removes the new object, and only a successful commit removes the replaced one.
+        TransactionCallbacks.afterRollback("delete orphaned avatar object",
+                () -> objectStoragePort.deleteQuietly(newAvatarKey));
+        objectStoragePort.upload(newAvatarKey, validated.bytes(), validated.contentType());
+
+        // Persisted via JPA Dirty Checking within @Transactional boundary
+        member.updateAvatar(newAvatarKey);
+
+        if (previousAvatarKey != null && !previousAvatarKey.equals(newAvatarKey)) {
+            TransactionCallbacks.afterCommit("delete replaced avatar object",
+                    () -> objectStoragePort.deleteQuietly(previousAvatarKey));
         }
 
-        if (previousAvatarKey != null && !previousAvatarKey.equals(validated.objectKey())) {
-            objectStoragePort.deleteQuietly(previousAvatarKey);
-        }
-
-        log.info("Updated member avatar via dirty checking memberId={} key={}", memberId, validated.objectKey());
+        log.info("Updated member avatar via dirty checking memberId={} key={}", memberId, newAvatarKey);
         return toView(member);
     }
 
@@ -84,7 +87,8 @@ public class MemberProfileUseCase {
         member.clearAvatar();
 
         if (previousAvatarKey != null) {
-            objectStoragePort.deleteQuietly(previousAvatarKey);
+            TransactionCallbacks.afterCommit("delete reset avatar object",
+                    () -> objectStoragePort.deleteQuietly(previousAvatarKey));
         }
 
         log.info("Reset member avatar to default memberId={}", memberId);

@@ -20,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.method.annotation.ExceptionHandlerMethodResolver;
 import org.springframework.web.server.ResponseStatusException;
 
 @Tag("regression")
@@ -55,6 +57,22 @@ class ApiExceptionHandlerTest {
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getProperties()).containsEntry("code", "CONFLICT");
+    }
+
+    @Test
+    @DisplayName("클라이언트가 먼저 끊은 비동기 응답은 미처리 예외(500)가 아닌 전용 핸들러가 본문 없이 처리한다")
+    void routesClientDisconnectAwayFromUnexpectedHandler() {
+        ExceptionHandlerMethodResolver resolver = new ExceptionHandlerMethodResolver(ApiExceptionHandler.class);
+
+        assertThat(resolver.resolveMethod(new AsyncRequestNotUsableException("client disconnected")))
+                .isNotNull()
+                .satisfies(method -> {
+                    assertThat(method.getName()).isEqualTo("handleClientDisconnect");
+                    assertThat(method.getReturnType()).isEqualTo(void.class);
+                });
+        assertThat(resolver.resolveMethod(new IllegalStateException("bug")))
+                .isNotNull()
+                .satisfies(method -> assertThat(method.getName()).isEqualTo("handleUnexpected"));
     }
 
     @Test

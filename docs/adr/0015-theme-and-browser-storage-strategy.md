@@ -1,6 +1,6 @@
 # ADR-0015: 라이트/다크 모드 및 브라우저 저장소(`localStorage`·`sessionStorage`·`IndexedDB`) 역할 분담
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 프론트엔드 테마 시스템, 클라이언트 상태·캐시 저장소 아키텍처
 - **관련 문서**: [UI · 디자인 시스템 가이드](../design-system.md), [SemVer 마일스톤 로드맵](../roadmap.md)

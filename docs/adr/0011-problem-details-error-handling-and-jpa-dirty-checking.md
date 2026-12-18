@@ -1,6 +1,6 @@
 # ADR-0011: `ProblemDetail` 기반 예외 처리, 커스텀 에러 페이지 및 JPA 더티 체킹 원칙
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 예외 처리(API / SSR / Security), 에러 페이지 UX, JPA 영속성 및 트랜잭션 정책
 

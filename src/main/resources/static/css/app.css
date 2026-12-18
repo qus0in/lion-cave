@@ -442,7 +442,7 @@ body {
 }
 
 .is-hidden {
-    display: none;
+    display: none !important;
 }
 
 /* User Pill in Navbar */

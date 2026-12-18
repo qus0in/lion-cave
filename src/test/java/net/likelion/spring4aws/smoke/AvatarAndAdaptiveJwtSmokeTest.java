@@ -2,6 +2,7 @@ package net.likelion.spring4aws.smoke;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -73,6 +74,10 @@ class AvatarAndAdaptiveJwtSmokeTest {
             Cookie authCookie = signupResult.getResponse().getCookie("ACCESS_TOKEN");
             assertThat(authCookie).isNotNull();
 
+            mockMvc.perform(get("/lounge").cookie(authCookie).accept(MediaType.TEXT_HTML))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"/profile\"")));
+
             // Upload valid PNG avatar
             MockMultipartFile pngFile = new MockMultipartFile("file", "lion.png", "image/png", VALID_PNG);
             MvcResult uploadResult = mockMvc.perform(multipart("/api/members/me/avatar")
@@ -95,7 +100,10 @@ class AvatarAndAdaptiveJwtSmokeTest {
             // Profile SSR page renders the updated avatar URL
             mockMvc.perform(get("/profile").cookie(authCookie).accept(MediaType.TEXT_HTML))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString(avatarUrl)));
+                    .andExpect(content().string(containsString(avatarUrl)))
+                    .andExpect(content().string(containsString("aria-current=\"page\"")))
+                    .andExpect(content().string(containsString("href=\"/lounge\"")))
+                    .andExpect(content().string(containsString("data-upload-endpoint=\"/api/members/me/avatar\"")));
 
             // Reject spoofed file
             MockMultipartFile fakePng = new MockMultipartFile(
@@ -115,6 +123,9 @@ class AvatarAndAdaptiveJwtSmokeTest {
                     .andExpect(jsonPath("$.avatarUrl").value(nullValue()));
 
             mockMvc.perform(get(avatarUrl)).andExpect(status().isNotFound());
+            mockMvc.perform(get("/profile").cookie(authCookie).accept(MediaType.TEXT_HTML))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString(avatarUrl))));
         }
     }
 

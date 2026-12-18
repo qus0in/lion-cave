@@ -12,10 +12,11 @@
 - [0.2.2 조치 보고서](./review-0.2.2.md) — 0.2.1 리뷰 지적사항 조치 결과와 유지 결정 기록 (2026-12-17)
 - [0.3.0 리뷰](./review-0.3.0.md) — 아바타 업로드·스토리지·테마·유동 JWT 점검 결과와 P1/P2 개선점 (2026-12-17)
 - [0.4.0 리뷰](./review-0.4.0.md) — 실시간 라운지 채팅(SSE·커서·Valkey Pub/Sub·클라이언트 저장소) 점검 결과와 P1/P2 개선점 (2026-12-18)
+- [0.4.1 조치 보고서](./review-0.4.1.md) — 0.4.0 리뷰 조치 결과, `prod` 프로파일 기동·동작 차단 결함 3건 수정, 결정이 필요한 항목 (2026-12-18)
 
 ## 로컬 실행 방법
 
-사전 준비: Amazon Corretto 21(toolchain 자동 다운로드), 외부 서비스 불필요(`local` 프로파일은 인메모리 H2 + 인메모리 어댑터 가정을 전제로 하며, 현재 0.1.0은 별도 컨테이너 없이 단일 JVM으로 기동).
+사전 준비: Amazon Corretto 21(toolchain 자동 다운로드), 외부 서비스 불필요(`local` 프로파일은 인메모리 H2 + 인메모리 어댑터를 쓰므로 별도 컨테이너 없이 단일 JVM으로 기동).
 
 ```bash
 # 1) 환경 변수 템플릿 복사 (운영용 .env는 Git에 커밋하지 않음)
@@ -38,9 +39,9 @@ cp .env.example .env
 
 전체 목록은 [docs/adr/README.md](./adr/README.md)에서 확인할 수 있습니다.
 
-- [ADR-0001](./adr/0001-use-openfeign-querydsl.md): OpenFeign QueryDSL 도입 예정
-- [ADR-0002](./adr/0002-use-spring-cloud-aws-starter-s3.md): Spring Cloud AWS S3 Starter `4.2.2` 도입 예정
-- [ADR-0003](./adr/0003-use-0build-dev.md): 0build (`0build.dev`) 도입 예정
+- [ADR-0001](./adr/0001-use-openfeign-querydsl.md): OpenFeign QueryDSL 도입
+- [ADR-0002](./adr/0002-use-spring-cloud-aws-starter-s3.md): Spring Cloud AWS S3 Starter `4.2.2` 도입
+- [ADR-0003](./adr/0003-use-0build-dev.md): 0build (`0build.dev`) 도입
 - [ADR-0004](./adr/0004-layered-architecture-ui-app-domain-infra.md): `ui.app.domain.infra` 4-레이어 아키텍처 및 로컬/운영 어댑터 분리
 - [ADR-0005](./adr/0005-stateless-jwt-httponly-cookie-auth.md): 간편 가입(`username`/`password`) 및 HttpOnly Cookie 기반 무상태 JWT 인증
 - [ADR-0006](./adr/0006-realtime-chat-sse-and-valkey-pubsub.md): 단일 공용 채팅방 실시간 통신(SSE + REST + Valkey Pub/Sub)

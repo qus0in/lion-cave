@@ -47,12 +47,12 @@ public class ValkeyActiveSessionAdapter implements ActiveSessionPort {
     }
 
     @Override
-    public boolean isActive(Long memberId, String sessionId) {
-        if (memberId == null || sessionId == null) {
-            return false;
+    public Optional<String> findActiveSessionId(Long memberId) {
+        if (memberId == null) {
+            return Optional.empty();
         }
         String current = redisTemplate.opsForValue().get(buildKey(memberId));
-        return sessionId.equals(current);
+        return Optional.ofNullable(current).filter(s -> !s.isBlank());
     }
 
     @Override

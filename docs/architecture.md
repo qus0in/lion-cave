@@ -75,8 +75,8 @@ flowchart LR
 | --- | --- | --- | --- |
 | 영속성 DB | JPA + QueryDSL + Flyway | H2 (`MySQL` 호환 모드 권장) | MySQL |
 | 캐시 | Spring Cache (`CacheManager`) | `ConcurrentMapCacheManager` (메모리) | `RedisCacheManager` (ElastiCache Valkey) |
-| 객체 스토리지 | `ObjectStoragePort` | `InMemoryObjectStorageAdapter` (`/local-storage/**` 서빙) | `S3CloudFrontStorageAdapter` (`spring-cloud-aws-starter-s3:4.2.2` + CloudFront URL) |
-| 실시간 브로커 | `ChatEventBrokerPort` | `InMemoryChatEventBroker` | `ValkeyPubSubChatEventBroker` (`RedisMessageListenerContainer`) |
+| 객체 스토리지 | `ObjectStoragePort` | `InMemoryObjectStorageAdapter` (`ui/web/LocalStorageController`가 `LocalObjectReadPort`로 조회해 `app.storage.local-serve-path` 아래로 서빙) | `S3CloudFrontStorageAdapter` (`spring-cloud-aws-starter-s3:4.2.2` + CloudFront URL) |
+| 실시간 브로커 | `ChatEventBrokerPort` | `InMemoryChatEventBroker` | `ValkeyChatEventBroker` 발행 + `ValkeyChatMessageListener` 구독 (`RedisMessageListenerContainer`) |
 | JWT 키 / 다중 로그인 제한 | `TokenProviderPort`, `ActiveSessionPort` | 메모리 키 + `InMemoryActiveSessionAdapter` (`sid` 단일 세션 추적) | `.env` 주입 키 + `ValkeyActiveSessionAdapter` (`auth:active-session:{memberId}` + `auth:session-evicted` Pub/Sub) |
 | 쿠키 보안 속성 | `AuthCookieProperties` | `secure=false`, `httpOnly=true`, `sameSite=Lax` | `secure=true`, `httpOnly=true`, `sameSite=Lax` |
 
@@ -155,9 +155,9 @@ sequenceDiagram
 ### 5.3 다중 로그인 제한 (단일 활성 세션 + SSE 즉시 종료)
 
 1. 로그인 성공 시 UUID 기반 `sid`(JWT `jti`)를 발급하고 `ActiveSessionPort.register(memberId, sid, ttl)`로 계정당 단일 활성 세션을 덮어씁니다.
-2. 이전 활성 `sid`가 존재하면 `SessionEvictedEvent(memberId, previousSid)`를 브로커(`local`: 인메모리, `prod`: Valkey Pub/Sub `auth:session-evicted`)로 발행합니다.
-3. 모든 EC2 인스턴스의 SSE 레지스트리가 해당 `(memberId, previousSid)`의 열린 `SseEmitter`에 `event: session-expired`를 전송하고 연결을 종료합니다.
-4. 이후 구 기기의 모든 HTTP/API 요청은 JWT의 `sid`와 `ActiveSessionPort`의 활성 `sid` 불일치로 거부(`401` 또는 `/login?reason=duplicate_login` 리다이렉트)되며, 로그아웃은 `clearIfMatches(memberId, currentSid)`로 경합 조건을 방지합니다. (상세: [ADR-0009](./adr/0009-single-active-session-multi-login-restriction.md))
+2. 이전 활성 `sid`가 존재하면 `SessionEvictedEvent(memberId, previousSid, reason)`를 브로커(`local`: 인메모리, `prod`: Valkey Pub/Sub `auth:session-evicted`)로 발행합니다. 로그아웃도 같은 이벤트를 `reason=LOGOUT`으로 발행해 같은 세션의 다른 탭 스트림을 닫습니다.
+3. 모든 EC2 인스턴스의 SSE 레지스트리가 해당 `(memberId, sid)`의 열린 `SseEmitter`에 `event: session-expired`(`{"reason": "duplicate_login" | "logout"}`)를 전송하고 연결을 종료합니다.
+4. 이후 요청은 JWT의 `sid`를 `ActiveSessionPort.findActiveSessionId(memberId)`와 비교해 거부합니다. 다른 `sid`가 활성이면 중복 로그인(`401 DUPLICATE_LOGIN` 또는 `/login?reason=duplicate_login`), 활성 세션이 없으면 로그아웃·만료(`401 UNAUTHORIZED` 또는 `/login?reason=session_expired`)입니다. 사유 값은 `domain.port.SessionEndReason` 한 곳에서 정의합니다. 로그아웃은 `clearIfMatches(memberId, currentSid)`로 경합 조건을 방지합니다. (상세: [ADR-0009](./adr/0009-single-active-session-multi-login-restriction.md))
 5. **쿠키 허용 여부에 따른 유동적 JWT 전송**: 기본은 `HttpOnly` 쿠키를 사용하되, 클라이언트가 쿠키 차단을 감지해 `X-Auth-Transport: bearer`로 요청하고 `app.jwt.allow-bearer-fallback=true`인 경우에만 `sessionStorage` + `Authorization: Bearer`(+ SSE `fetch` ReadableStream) 폴백을 지원합니다. (상세: [ADR-0016](./adr/0016-adaptive-jwt-transport-cookie-and-bearer-fallback.md))
 
 ---
@@ -171,7 +171,7 @@ sequenceDiagram
 - **`members`**
   - `id` `BIGINT` PK (Auto Increment)
   - `username` `VARCHAR(30)` NOT NULL UNIQUE
-  - `password_hash` `VARCHAR(100)` NOT NULL
+  - `password_hash` `VARCHAR(255)` NOT NULL
   - `avatar_key` `VARCHAR(255)` NULL (미설정 시 기본 아바타 렌더링)
   - `created_at` `TIMESTAMP` NOT NULL
   - `updated_at` `TIMESTAMP` NOT NULL
@@ -180,7 +180,7 @@ sequenceDiagram
   - `sender_id` `BIGINT` NOT NULL FK → `members(id)`
   - `content` `VARCHAR(1000)` NOT NULL
   - `created_at` `TIMESTAMP` NOT NULL
-  - 인덱스: `idx_chat_messages_created_at (created_at DESC, id DESC)` — 커서 기반 과거 메시지 조회(OpenFeign QueryDSL) 최적화
+  - 인덱스: PK(`id`)만 사용합니다. 과거 조회는 `id < :beforeId`, 재연결 리플레이는 `id > :afterId` 커서라 별도 인덱스가 필요 없으며, 초기 스키마의 `idx_chat_messages_created_at`은 `V2` 마이그레이션에서 제거했습니다.
 
 ---
 
@@ -206,8 +206,8 @@ sequenceDiagram
 | `DELETE` | `/api/members/me/avatar` | 기본 아바타로 초기화 | 예 |
 | `GET` | `/api/chat/messages` | 커서(`beforeId`, `size`) 기반 과거 채팅 내역 조회 (QueryDSL) | 예 |
 | `POST` | `/api/chat/messages` | 공용 라운지 메시지 전송 | 예 |
-| `GET` | `/api/chat/stream` | SSE 실시간 채팅 스트림 구독 (`text/event-stream`) | 예 |
-| `GET` | `/local-storage/**` | (`local` 프로파일 전용) 인메모리 아바타 이미지 서빙 | 아니오 |
+| `GET` | `/api/chat/stream` | SSE 실시간 채팅 스트림 구독 (`text/event-stream`). 재개 지점은 `Last-Event-ID` 헤더 또는 `lastEventId` 쿼리(헤더 우선)이며, 한 페이지를 넘게 뒤처지면 `resync` 이벤트로 최신 페이지 재조회를 요구 | 예 |
+| `GET` | `/local-storage/**` | (`local` 프로파일 전용) 인메모리 아바타 이미지 서빙. 경로는 `app.storage.local-serve-path` 설정값 | 아니오 |
 | `GET` | `/actuator/health` | ALB Health Check 및 스모크 테스트용 상태 확인 | 아니오 |
 
 ---

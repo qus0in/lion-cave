@@ -12,7 +12,12 @@ public interface ActiveSessionPort {
      */
     Optional<String> register(Long memberId, String sessionId, Duration ttl);
 
-    boolean isActive(Long memberId, String sessionId);
+    /**
+     * Returns the member's current active sessionId, or empty when none is registered or it has expired.
+     * Callers compare it with a token's sessionId to tell a superseded session (another login took over)
+     * from an absent one (logout or TTL expiry).
+     */
+    Optional<String> findActiveSessionId(Long memberId);
 
     /**
      * Atomically clears the active session only if the stored sessionId matches the given sessionId.

@@ -13,6 +13,10 @@ spring:
     redis:
       host: ${VALKEY_HOST}
       port: ${VALKEY_PORT:6379}
+      # Every authenticated request reads the active session from Valkey. Without these, an unreachable
+      # Valkey holds each request thread for the client's 60s default instead of failing fast.
+      connect-timeout: ${VALKEY_CONNECT_TIMEOUT:2s}
+      timeout: ${VALKEY_TIMEOUT:2s}
       ssl:
         enabled: ${VALKEY_SSL_ENABLED:true}
   cache:

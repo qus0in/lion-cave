@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.lang.reflect.Field;
@@ -20,6 +21,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MemberProfileUseCase 단위 테스트")
@@ -89,6 +93,54 @@ class MemberProfileUseCaseTest {
         assertThat(member.getAvatarKey()).isNull();
         assertThat(view.avatarUrl()).isNull();
         verify(objectStoragePort).deleteQuietly("avatars/5/old.png");
+    }
+
+    @Test
+    @DisplayName("트랜잭션 안에서는 커밋이 끝난 뒤에만 이전 아바타 객체를 삭제하고 새 객체는 유지한다")
+    void deletesPreviousObjectOnlyAfterCommit() {
+        Member member = memberWithAvatar("avatars/5/old.png");
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            useCase.uploadAvatar(5L, "new.png", "image/png", VALID_PNG);
+
+            verify(objectStoragePort, never()).deleteQuietly(anyString());
+
+            TransactionSynchronizationUtils.triggerAfterCommit();
+            TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+
+            verify(objectStoragePort).deleteQuietly("avatars/5/old.png");
+            verify(objectStoragePort, never()).deleteQuietly(member.getAvatarKey());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    @DisplayName("트랜잭션이 롤백되면 새로 올린 객체를 보상 삭제하고 이전 아바타 객체는 그대로 둔다")
+    void deletesUploadedObjectAndKeepsPreviousOneOnRollback() {
+        Member member = memberWithAvatar("avatars/5/old.png");
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            useCase.uploadAvatar(5L, "new.png", "image/png", VALID_PNG);
+            String uploadedKey = member.getAvatarKey();
+
+            TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+
+            verify(objectStoragePort).deleteQuietly(uploadedKey);
+            verify(objectStoragePort, never()).deleteQuietly("avatars/5/old.png");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    private Member memberWithAvatar(String avatarKey) {
+        Member member = Member.register("lion01", "{bcrypt}$2a$10$hash");
+        setMemberId(member, 5L);
+        member.updateAvatar(avatarKey);
+        given(memberRepository.findById(5L)).willReturn(Optional.of(member));
+        given(objectStoragePort.resolvePublicUrl(anyString()))
+                .willAnswer(invocation -> "/local-storage/" + invocation.getArgument(0));
+        return member;
     }
 
     private void setMemberId(Member member, Long id) {

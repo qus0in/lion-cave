@@ -47,24 +47,33 @@ public class ChatApiController {
         return ResponseEntity.status(HttpStatus.CREATED).body(sent);
     }
 
+    /**
+     * The browser sends {@code Last-Event-ID} only when the same EventSource reconnects by itself. A newly
+     * created EventSource cannot set headers, so the client also passes the last message it rendered as the
+     * {@code lastEventId} query parameter. The header wins because it is the more recent of the two.
+     */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(
             @AuthenticationPrincipal AuthenticatedMember principal,
             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventIdHeader,
+            @RequestParam(name = "lastEventId", required = false) String lastEventIdParam,
             HttpServletResponse response
     ) {
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
         Long lastEventId = parseLastEventId(lastEventIdHeader);
+        if (lastEventId == null) {
+            lastEventId = parseLastEventId(lastEventIdParam);
+        }
         return chatStreamPort.subscribe(principal.memberId(), principal.sessionId(), lastEventId);
     }
 
-    private Long parseLastEventId(String headerValue) {
-        if (headerValue == null || headerValue.isBlank()) {
+    private Long parseLastEventId(String rawValue) {
+        if (rawValue == null || rawValue.isBlank()) {
             return null;
         }
         try {
-            return Long.parseLong(headerValue.trim());
+            return Long.parseLong(rawValue.trim());
         } catch (NumberFormatException ignored) {
             return null;
         }

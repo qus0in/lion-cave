@@ -6,11 +6,14 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Set;
+import net.likelion.spring4aws.domain.chat.ChatMessage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("regression")
 @DisplayName("@ConfigurationProperties 교차 검증 회귀 테스트")
@@ -21,6 +24,19 @@ class AppPropertiesValidationTest {
     @BeforeAll
     static void setUpValidator() {
         validator = Validation.buildDefaultValidatorFactory().getValidator();
+    }
+
+    @Test
+    void rejectsExampleSecret() {
+        assertThat(validator.validate(new AppJwtProperties("spring4aws",
+                "REPLACE_WITH_OPENSSL_RAND_BASE64_48_BEFORE_DEPLOYING", 3600, true))).isNotEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http://cdn.example.com", "https://a@cdn.example.com", "https://bad host", "https://cdn.example.com?a"})
+    void rejectsInvalidCdnBase(String url) {
+        assertThat(validator.validate(new AppStorageProperties(
+                AppStorageProperties.StorageType.S3, "avatars", url, "/local-storage"))).isNotEmpty();
     }
 
     @Nested
@@ -92,6 +108,25 @@ class AppPropertiesValidationTest {
             );
             assertThat(validator.validate(props)).isEmpty();
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"local-storage", "/local-storage/", "/", "/local-storage/**", "/local storage"})
+        @DisplayName("localServePath가 끝 슬래시 없는 절대 경로가 아니면 검증에 실패한다")
+        void rejectsMalformedLocalServePath(String localServePath) {
+            AppStorageProperties props = new AppStorageProperties(
+                    AppStorageProperties.StorageType.MEMORY, "", "", localServePath
+            );
+            assertThat(validator.validate(props)).isNotEmpty();
+        }
+
+        @Test
+        @DisplayName("여러 단계의 localServePath도 통과한다")
+        void acceptsNestedLocalServePath() {
+            AppStorageProperties props = new AppStorageProperties(
+                    AppStorageProperties.StorageType.MEMORY, "", "", "/files/local-storage"
+            );
+            assertThat(validator.validate(props)).isEmpty();
+        }
     }
 
     @Nested
@@ -105,6 +140,24 @@ class AppPropertiesValidationTest {
                     1000, 120, 100, 1800000, 25000, "chat:lounge", "auth:session-evicted"
             );
             assertThat(validator.validate(props)).isNotEmpty();
+        }
+
+        @Test
+        @DisplayName("maxMessageLength가 content 컬럼 길이를 넘으면 검증에 실패한다")
+        void rejectsMaxMessageLengthBeyondColumnLength() {
+            AppChatProperties props = new AppChatProperties(
+                    ChatMessage.CONTENT_MAX_LENGTH + 1, 30, 100, 1800000, 25000, "chat:lounge", "auth:session-evicted"
+            );
+            assertThat(validator.validate(props)).isNotEmpty();
+        }
+
+        @Test
+        @DisplayName("maxMessageLength가 content 컬럼 길이와 같으면 통과한다")
+        void acceptsMaxMessageLengthAtColumnLength() {
+            AppChatProperties props = new AppChatProperties(
+                    ChatMessage.CONTENT_MAX_LENGTH, 30, 100, 1800000, 25000, "chat:lounge", "auth:session-evicted"
+            );
+            assertThat(validator.validate(props)).isEmpty();
         }
     }
 }

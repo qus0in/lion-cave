@@ -1,14 +1,18 @@
 package net.likelion.spring4aws.infra.security;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import net.likelion.spring4aws.app.auth.AuthCookieFactory;
+import net.likelion.spring4aws.app.auth.AuthTransportPolicy;
 import net.likelion.spring4aws.domain.port.ActiveSessionPort;
 import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import net.likelion.spring4aws.infra.config.properties.AppCookieProperties;
-import net.likelion.spring4aws.infra.config.properties.AppJwtProperties;
+import net.likelion.spring4aws.infra.config.properties.AppStorageProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,25 +32,29 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private static final String CSP_POLICY = String.join("; ",
-            "default-src 'self'",
-            "script-src 'self' https://cdn.jsdelivr.net",
-            "style-src 'self' https://cdn.jsdelivr.net",
-            "font-src 'self' https://cdn.jsdelivr.net",
-            "img-src 'self' data: blob: https:",
-            "connect-src 'self'",
-            "frame-ancestors 'self'",
-            "base-uri 'self'",
-            "form-action 'self'"
-    );
+    private final Environment environment;
 
-    private static final String AUTH_TRANSPORT_HEADER = "X-Auth-Transport";
-    private static final String TRANSPORT_BEARER = "bearer";
+    private String contentSecurityPolicy() {
+        String cdn = storageProperties.type() == AppStorageProperties.StorageType.S3
+                ? " https://" + URI.create(storageProperties.cloudFrontBaseUrl()).getRawAuthority() : "";
+        return String.join("; ",
+                "default-src 'self'",
+                "script-src 'self' https://cdn.jsdelivr.net",
+                "style-src 'self' https://cdn.jsdelivr.net",
+                "font-src 'self' https://cdn.jsdelivr.net",
+                "img-src 'self' data: blob:" + cdn,
+                "connect-src 'self'",
+                "frame-ancestors 'self'",
+                "base-uri 'self'",
+                "form-action 'self'"
+        );
+    }
 
     private final ProblemDetailAuthenticationEntryPoint authenticationEntryPoint;
     private final ProblemDetailAccessDeniedHandler accessDeniedHandler;
     private final AppCookieProperties cookieProperties;
-    private final AppJwtProperties jwtProperties;
+    private final AppStorageProperties storageProperties;
+    private final AuthTransportPolicy authTransportPolicy;
     private final TokenProviderPort tokenProviderPort;
     private final ActiveSessionPort activeSessionPort;
     private final AuthCookieFactory authCookieFactory;
@@ -57,7 +65,8 @@ public class SecurityConfig {
                 tokenProviderPort,
                 activeSessionPort,
                 cookieProperties,
-                authCookieFactory
+                authCookieFactory,
+                authTransportPolicy
         );
         CsrfCookieEagerFilter csrfCookieEagerFilter = new CsrfCookieEagerFilter();
 
@@ -73,6 +82,18 @@ public class SecurityConfig {
 
         RequestMatcher bearerFallbackCsrfBypass = this::isBearerFallbackRequest;
 
+        boolean local = environment.matchesProfiles("local & !prod");
+        if (local) {
+            http.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"));
+        }
+        http.authorizeHttpRequests(auth -> {
+            if (local) {
+                auth.requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, storageProperties.localServePath() + "/**").permitAll();
+            } else {
+                auth.requestMatchers("/h2-console/**").denyAll();
+            }
+        });
         return http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(httpBasic -> httpBasic.disable())
@@ -82,19 +103,21 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.sameOrigin())
                         .referrerPolicy(referrer -> referrer.policy(
                                 ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(CSP_POLICY))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(contentSecurityPolicy()))
                 )
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfRequestHandler)
-                        .ignoringRequestMatchers("/h2-console/**")
                         .ignoringRequestMatchers(bearerFallbackCsrfBypass)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // An ASYNC re-dispatch (SSE completion, timeout or client disconnect) continues a request
+                        // that was already authorized on its REQUEST dispatch. The JWT filter does not run again
+                        // for it, so without this rule every stream end is denied after the response is committed.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/local-storage/**").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/login",
@@ -103,8 +126,7 @@ public class SecurityConfig {
                                 "/css/**",
                                 "/js/**",
                                 "/error",
-                                "/error/**",
-                                "/h2-console/**"
+                                "/error/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
@@ -118,7 +140,7 @@ public class SecurityConfig {
     }
 
     private boolean isBearerFallbackRequest(HttpServletRequest request) {
-        if (!jwtProperties.allowBearerFallback()) {
+        if (!authTransportPolicy.allowBearerFallback()) {
             return false;
         }
         String uri = request.getRequestURI();
@@ -130,6 +152,7 @@ public class SecurityConfig {
             return true;
         }
         boolean isAuthEntrypoint = "/api/auth/login".equals(uri) || "/api/auth/signup".equals(uri);
-        return isAuthEntrypoint && TRANSPORT_BEARER.equalsIgnoreCase(request.getHeader(AUTH_TRANSPORT_HEADER));
+        return isAuthEntrypoint && AuthTransportPolicy.TRANSPORT_BEARER.equalsIgnoreCase(
+                request.getHeader(AuthTransportPolicy.TRANSPORT_HEADER));
     }
 }

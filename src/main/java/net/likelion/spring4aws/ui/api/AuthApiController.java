@@ -26,9 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthApiController {
 
-    public static final String AUTH_TRANSPORT_HEADER = "X-Auth-Transport";
-    public static final String TRANSPORT_BEARER = "bearer";
-
     private final AuthUseCase authUseCase;
     private final AuthCookieFactory authCookieFactory;
     private final AuthTransportPolicy authTransportPolicy;
@@ -36,7 +33,7 @@ public class AuthApiController {
     @PostMapping("/signup")
     public ResponseEntity<AuthResponse> signup(
             @Valid @RequestBody SignupRequest request,
-            @RequestHeader(name = AUTH_TRANSPORT_HEADER, required = false) String transport
+            @RequestHeader(name = AuthTransportPolicy.TRANSPORT_HEADER, required = false) String transport
     ) {
         AuthResult result = authUseCase.signup(request.username(), request.password());
         return buildAuthResponse(HttpStatus.CREATED, result, transport);
@@ -45,7 +42,7 @@ public class AuthApiController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request,
-            @RequestHeader(name = AUTH_TRANSPORT_HEADER, required = false) String transport
+            @RequestHeader(name = AuthTransportPolicy.TRANSPORT_HEADER, required = false) String transport
     ) {
         AuthResult result = authUseCase.login(request.username(), request.password());
         return buildAuthResponse(HttpStatus.OK, result, transport);
@@ -72,7 +69,7 @@ public class AuthApiController {
                 result.expiresInSeconds()
         );
         boolean useBearerFallback = authTransportPolicy.allowBearerFallback()
-                && TRANSPORT_BEARER.equalsIgnoreCase(transport);
+                && AuthTransportPolicy.TRANSPORT_BEARER.equalsIgnoreCase(transport);
         AuthResponse body = useBearerFallback
                 ? AuthResponse.bearerMode(result.memberId(), result.username(), result.accessToken())
                 : AuthResponse.cookieMode(result.memberId(), result.username());

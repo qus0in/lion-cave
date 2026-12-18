@@ -2,6 +2,7 @@ package net.likelion.spring4aws.smoke;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -88,10 +89,21 @@ class AuthFlowSmokeTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?reason=duplicate_login"));
 
-        // 5. Login page renders duplicate-login warning banner
+        // 5. Login page renders each session-end notice only for its own reason
         mockMvc.perform(get("/login").param("reason", "duplicate_login").accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("다른 기기에서 로그인되어 현재 세션이 종료되었습니다")));
+                .andExpect(content().string(containsString("다른 기기에서 로그인되어 현재 세션이 종료되었습니다")))
+                .andExpect(content().string(not(containsString("로그인 유지 시간이 지나 세션이 종료되었습니다"))));
+
+        mockMvc.perform(get("/login").param("reason", "session_expired").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("로그인 유지 시간이 지나 세션이 종료되었습니다")))
+                .andExpect(content().string(not(containsString("다른 기기에서 로그인되어 현재 세션이 종료되었습니다"))));
+
+        mockMvc.perform(get("/login").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("다른 기기에서 로그인되어 현재 세션이 종료되었습니다"))))
+                .andExpect(content().string(not(containsString("로그인 유지 시간이 지나 세션이 종료되었습니다"))));
 
         // 6. Second session remains active, then logs out cleanly
         mockMvc.perform(get("/api/members/me").cookie(secondSessionCookie))
@@ -103,7 +115,18 @@ class AuthFlowSmokeTest {
                         .header("X-XSRF-TOKEN", xsrfCookie.getValue()))
                 .andExpect(status().isNoContent());
 
+        // 7. A logged-out token is an ended session, not a duplicate login
         mockMvc.perform(get("/api/members/me").cookie(secondSessionCookie))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        mockMvc.perform(get("/lounge").cookie(secondSessionCookie).accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?reason=session_expired"));
+
+        // 8. A visitor without any token gets no session-end notice
+        mockMvc.perform(get("/lounge").accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 }

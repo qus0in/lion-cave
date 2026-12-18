@@ -1,6 +1,6 @@
-# ADR-0006: 단일 공용 채팅방 실시간 통신으로 SSE + REST + Valkey Pub/Sub 도입 예정
+# ADR-0006: 단일 공용 채팅방 실시간 통신으로 SSE + REST + Valkey Pub/Sub 도입
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 실시간 채팅 (단일 공용 라운지, 멀티 인스턴스 팬아웃)
 - **관련 의존성**: `spring-boot-starter-webmvc`, `spring-boot-starter-data-redis`
@@ -40,12 +40,13 @@
 ### 장점
 - 추가 스타터나 클라이언트 라이브러리 없이 Spring MVC `SseEmitter`와 브라우저 표준 `EventSource`만으로 구현 가능합니다.
 - 표준 HTTP/HTTPS 기반이므로 ALB, CloudFront, 프록시, 방화벽 환경에서 WebSocket보다 호환성이 높습니다.
-- `EventSource`가 네트워크 단절 시 자동 재연결(`Last-Event-ID` 지원)을 기본 제공합니다.
+- `EventSource`가 네트워크 단절 시 자동 재연결(`Last-Event-ID` 지원)을 기본 제공합니다. 단, 브라우저는 401·5xx 응답을 받으면 재연결을 포기하고 새 `EventSource`는 이 헤더를 보낼 수 없으므로, 클라이언트가 세션 상태를 확인한 뒤 `lastEventId` 쿼리로 재개 지점을 넘겨 다시 연결합니다. 공백이 한 페이지(`app.chat.max-page-size`)를 넘으면 서버는 부분 리플레이 대신 `resync` 이벤트를 보냅니다(0.4.1).
 - 로컬 인메모리 브로커와 운영 Valkey Pub/Sub가 동일한 포트 인터페이스를 구현하므로 환경 전환이 깔끔합니다.
 
 ### 단점 / 주의사항
 - HTTP/1.1 환경에서는 브라우저당 동일 도메인 동시 연결 수 제한(보통 6개)이 있으므로, 운영 환경은 **ALB HTTPS(HTTP/2)** 사용을 권장합니다.
 - ALB의 기본 Idle Timeout(60초)으로 SSE 연결이 끊어지지 않도록 **25~30초 주기의 Heartbeat 이벤트** 전송과 적절한 ALB Idle Timeout 설정(예: 120~300초)이 필요합니다.
+- SSE 응답이 끝날 때 컨테이너는 같은 요청을 `DispatcherType.ASYNC`로 다시 디스패치합니다. 인증 필터는 이 디스패치에서 실행되지 않으므로 Security 설정에서 `ASYNC` 디스패치를 허용해야 합니다(0.4.1).
 - 동시 접속자가 크게 증가할 경우 Servlet 스레드 점유가 아닌 비동기 `SseEmitter` 수명 관리(완료/타임아웃/에러 시 콜백 정리)와 `open-in-view=false` 설정(DB 커넥션 고갈 방지)이 필수입니다.
 
 ## 참고 자료 (References)

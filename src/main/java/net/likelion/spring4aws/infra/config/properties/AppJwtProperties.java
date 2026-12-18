@@ -20,6 +20,7 @@ public record AppJwtProperties(
 
     @AssertTrue(message = "JWT secret must be at least 32 UTF-8 bytes long")
     public boolean isSecretByteLengthValid() {
-        return secret != null && secret.getBytes(StandardCharsets.UTF_8).length >= MIN_SECRET_BYTES;
+        return secret != null && !secret.startsWith("REPLACE_WITH_")
+                && secret.getBytes(StandardCharsets.UTF_8).length >= MIN_SECRET_BYTES;
     }
 }

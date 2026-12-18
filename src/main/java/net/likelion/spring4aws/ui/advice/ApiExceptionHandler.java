@@ -24,6 +24,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
@@ -159,6 +160,15 @@ public class ApiExceptionHandler {
             default -> ErrorCode.INTERNAL_ERROR;
         };
         return toResponse(errorDescriptorResolver.resolve(mapped, request.getRequestURI()));
+    }
+
+    /**
+     * The client went away while an async response was still open (closed tab, dropped SSE stream).
+     * Nobody is left to answer and the response is no longer writable, so it is not reported as a failure.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnect(AsyncRequestNotUsableException ex, HttpServletRequest request) {
+        log.debug("Client disconnected before the response completed path={}", request.getRequestURI());
     }
 
     @ExceptionHandler(Exception.class)

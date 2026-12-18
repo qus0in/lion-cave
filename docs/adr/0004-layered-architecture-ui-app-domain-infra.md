@@ -1,6 +1,6 @@
 # ADR-0004: `ui.app.domain.infra` 4-레이어 아키텍처 및 로컬/운영 어댑터 분리
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 애플리케이션 패키지 구조, 의존성 방향, 환경별 추상화
 - **루트 패키지**: `net.likelion.spring4aws`
@@ -60,5 +60,5 @@ infra ───────────────┘ (도메인/앱 포트 인
 ## 참고 자료 (References)
 
 - [시스템 아키텍처 설계서](../architecture.md)
-- [ADR-0001: OpenFeign QueryDSL 도입 예정](./0001-use-openfeign-querydsl.md)
+- [ADR-0001: OpenFeign QueryDSL 도입](./0001-use-openfeign-querydsl.md)
 - [ADR-0008: TDD/BDD 기반 테스트 전략](./0008-testing-strategy-tdd-bdd-unit-regression-smoke.md)

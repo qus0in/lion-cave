@@ -7,8 +7,4 @@ public interface ChatPolicyConfig {
     int defaultPageSize();
 
     int maxPageSize();
-
-    long sseTimeoutMillis();
-
-    long heartbeatIntervalMillis();
 }

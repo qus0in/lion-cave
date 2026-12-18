@@ -2,6 +2,7 @@ package net.likelion.spring4aws.infra.security;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.domain.port.SessionEvictionPublisherPort;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
@@ -16,8 +17,8 @@ public class InMemorySessionEvictionPublisher implements SessionEvictionPublishe
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
-    public void publishSessionEvicted(Long memberId, String evictedSessionId) {
-        log.info("Publishing in-memory session eviction event memberId={}", memberId);
-        eventPublisher.publishEvent(new SessionEvictedEvent(memberId, evictedSessionId));
+    public void publishSessionEvicted(Long memberId, String evictedSessionId, SessionEndReason reason) {
+        log.info("Publishing in-memory session eviction event memberId={} reason={}", memberId, reason.code());
+        eventPublisher.publishEvent(new SessionEvictedEvent(memberId, evictedSessionId, reason));
     }
 }

@@ -27,11 +27,11 @@ class ObjectStorageAdaptersTest {
     class InMemoryStorage {
 
         private final InMemoryObjectStorageAdapter adapter = new InMemoryObjectStorageAdapter(
-                new AppStorageProperties(AppStorageProperties.StorageType.MEMORY, "", "", "/local-storage/")
+                new AppStorageProperties(AppStorageProperties.StorageType.MEMORY, "", "", "/local-storage")
         );
 
         @Test
-        @DisplayName("메모리 업로드·조회·삭제 및 슬래시 정규화된 URL 생성이 정상 동작한다")
+        @DisplayName("메모리 업로드·조회·삭제 및 서빙 경로 기반 URL 생성이 정상 동작한다")
         void uploadsFindsAndDeletesInMemory() {
             byte[] data = new byte[]{1, 2, 3};
             adapter.upload("avatars/1/test.png", data, "image/png");

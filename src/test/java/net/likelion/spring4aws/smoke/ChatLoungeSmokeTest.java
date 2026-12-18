@@ -3,6 +3,7 @@ package net.likelion.spring4aws.smoke;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
 import net.likelion.spring4aws.infra.messaging.SseEmitterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -106,5 +108,48 @@ class ChatLoungeSmokeTest {
                 .andExpect(status().isOk());
 
         assertThat(sseEmitterRegistry.activeConnectionCount()).isEqualTo(beforeSubscribe);
+    }
+
+    @Test
+    @DisplayName("로그아웃하면 열려 있던 SSE 스트림이 logout 사유로 닫히고, 종료 시 ASYNC 디스패치가 Security에 거부되지 않는다")
+    void logoutClosesStreamAndCompletionDispatchIsNotDenied() throws Exception {
+        MvcResult signupPage = mockMvc.perform(get("/signup").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie xsrf = signupPage.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(xsrf).isNotNull();
+
+        MvcResult signupResult = mockMvc.perform(post("/api/auth/signup")
+                        .cookie(xsrf)
+                        .header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"stream_lion\",\"password\":\"password123\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Cookie sessionCookie = signupResult.getResponse().getCookie("ACCESS_TOKEN");
+        assertThat(sessionCookie).isNotNull();
+
+        int beforeSubscribe = sseEmitterRegistry.activeConnectionCount();
+        MvcResult stream = mockMvc.perform(get("/api/chat/stream")
+                        .cookie(sessionCookie)
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        assertThat(sseEmitterRegistry.activeConnectionCount()).isEqualTo(beforeSubscribe + 1);
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .cookie(xsrf, sessionCookie)
+                        .header("X-XSRF-TOKEN", xsrf.getValue()))
+                .andExpect(status().isNoContent());
+        assertThat(sseEmitterRegistry.activeConnectionCount()).isEqualTo(beforeSubscribe);
+
+        // Completing the emitter re-dispatches the request (DispatcherType.ASYNC) through the security filter chain.
+        // The JWT filter does not run again there, so the dispatch must be permitted instead of denied.
+        mockMvc.perform(asyncDispatch(stream)).andExpect(status().isOk());
+
+        assertThat(stream.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("event:connected")
+                .contains("event:session-expired")
+                .contains("\"reason\":\"logout\"");
     }
 }

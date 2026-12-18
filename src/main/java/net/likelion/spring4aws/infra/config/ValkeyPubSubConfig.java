@@ -26,9 +26,9 @@ public class ValkeyPubSubConfig {
     ) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
-        container.addMessageListener(sessionEvictionListener.listenerAdapter(),
+        container.addMessageListener(sessionEvictionListener,
                 new ChannelTopic(chatProperties.sessionEvictedChannel()));
-        container.addMessageListener(chatMessageListener.listenerAdapter(),
+        container.addMessageListener(chatMessageListener,
                 new ChannelTopic(chatProperties.loungeChannel()));
         return container;
     }

@@ -1,6 +1,6 @@
-# ADR-0001: 동적 JPA 쿼리 처리를 위해 OpenFeign QueryDSL 도입 예정
+# ADR-0001: 동적 JPA 쿼리 처리를 위해 OpenFeign QueryDSL 도입
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 데이터 접근 계층 (JPA / 동적 검색·조회 쿼리)
 - **대상 아티팩트**: `io.github.openfeign.querydsl:querydsl-jpa`, `io.github.openfeign.querydsl:querydsl-apt`

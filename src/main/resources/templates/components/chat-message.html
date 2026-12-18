@@ -8,7 +8,9 @@
     <div class="chat-msg__body">
         <div class="chat-msg__meta">
             <span class="chat-msg__author" th:text="${msg.senderUsername}">user</span>
+            <!--/* Asia/Seoul text is the no-script fallback; chat-stream.js re-renders it in the viewer's time zone. */-->
             <time class="chat-msg__time"
+                  th:datetime="${msg.createdAt}"
                   th:text="${#temporals.format(msg.createdAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'HH:mm')}">00:00</time>
         </div>
         <p class="chat-msg__bubble" th:text="${msg.content}">message</p>

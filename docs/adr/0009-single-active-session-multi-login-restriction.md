@@ -1,6 +1,6 @@
 # ADR-0009: 다중 로그인 제한(단일 활성 세션) 및 SSE 즉시 만료 전략
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 인증·보안 (JWT 세션 제어, Valkey/인메모리 상태 관리, SSE 연결 정리)
 - **관련 ADR**: [ADR-0005](./0005-stateless-jwt-httponly-cookie-auth.md), [ADR-0006](./0006-realtime-chat-sse-and-valkey-pubsub.md)
@@ -23,16 +23,17 @@
 - 새로운 기기에서 로그인하면 `ActiveSessionPort.register(memberId, newSid, ttl)`로 기존 `sid`를 **원자적으로 덮어씁니다**.
 
 ### 2. 요청 시 활성 세션 검증
-- 인증 필터(또는 커스텀 `JwtValidator`)는 JWT 서명·만료 검증 직후 `ActiveSessionPort.isActive(memberId, tokenSid)`를 확인합니다.
-- 현재 저장된 활성 `sid`와 토큰의 `sid`가 일치하지 않으면(다른 기기에서 새로 로그인되었거나 로그아웃됨):
-  - API 요청: `401 Unauthorized` (`errorCode: DUPLICATE_LOGIN_OR_EXPIRED`) 반환 및 만료 쿠키 정리
-  - SSR 페이지 요청: `ACCESS_TOKEN` 쿠키 삭제(`Max-Age=0`) 후 `/login?reason=duplicate_login`으로 리다이렉트하여 안내 배너 표시
+- 인증 필터는 JWT 서명·만료 검증 직후 `ActiveSessionPort.findActiveSessionId(memberId)`로 현재 활성 `sid`를 조회해 토큰의 `sid`와 비교합니다.
+- 일치하지 않으면 만료 쿠키를 정리하고, 원인을 구분해 응답합니다(0.4.1, 사유 값은 `domain.port.SessionEndReason`):
+  - **다른 `sid`가 활성(다른 기기에서 새로 로그인)**: API `401` `code: DUPLICATE_LOGIN` / SSR `/login?reason=duplicate_login`
+  - **활성 세션 없음(로그아웃·TTL 만료)**: API `401` `code: UNAUTHORIZED` / SSR `/login?reason=session_expired`
 
 ### 3. 기존 기기의 열린 SSE 스트림 즉시 종료
 - HTTP 요청 검증만으로는 이미 열려 있는 기존 기기의 `GET /api/chat/stream` SSE 연결이 즉시 끊어지지 않습니다.
 - 따라서 새 로그인 발생 시 **이전 `sid`가 존재하면 세션 만료 이벤트(`SessionEvictedEvent(memberId, previousSid)`)를 브로커(`local`: 인메모리, `prod`: Valkey Pub/Sub `auth:session-evicted` 채널)로 발행**합니다.
 - 각 EC2 인스턴스의 SSE 레지스트리는 자신이 보유한 `(memberId, previousSid)`의 `SseEmitter`에 `event: session-expired`를 전송한 뒤 즉시 `complete()` 처리합니다.
 - 클라이언트는 `session-expired` 이벤트를 수신하면 자동 재연결(`EventSource.close()`)을 중단하고 로그인 페이지로 안내합니다.
+- 로그아웃도 같은 채널로 `reason=LOGOUT` 이벤트를 발행해, 같은 세션으로 열어 둔 다른 탭의 스트림을 즉시 닫습니다(0.4.1). 알림 발행 실패는 로그인·로그아웃 자체를 실패시키지 않습니다.
 
 ### 4. 안전한 로그아웃 (Race Condition 방지)
 - 로그아웃 시 무조건 키를 삭제하면, 이미 새 기기에서 로그인된 세션을 구 기기의 뒤늦은 로그아웃 요청이 지워버릴 수 있습니다.

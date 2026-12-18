@@ -1,6 +1,17 @@
 # 사자굴
 > AWS 기반 실시간 채팅 라운지
 
+## 실행 및 검증
+
+Amazon Corretto 21에서 `./gradlew bootRun`을 실행한 뒤 [로컬 사자굴](http://localhost:8080)에 접속합니다. 기본 설정에서는 서버를 재시작하면 회원 정보와 대화가 초기화됩니다.
+
+```bash
+./gradlew clean check bootJar
+node --test src/test/js/*.test.cjs
+docker build -t spring4aws:1.0.0 .
+docker run --rm -p 127.0.0.1:8080:8080 -e SPRING_PROFILES_ACTIVE=local spring4aws:1.0.0
+```
+
 ## 기술 스택
 
 ![Amazon Corretto 21](https://img.shields.io/badge/Amazon%20Corretto-21-FF9900?logo=amazonaws&logoColor=white)
@@ -53,7 +64,7 @@ flowchart LR
 
 - **메시지 전송** — 서버는 메시지를 MySQL에 저장한 뒤 Valkey 채널에 메시지 이벤트를 발행합니다. 이 채널을 구독하는 각 서버는 연결된 브라우저에 SSE로 메시지를 전달합니다.
 - **대화 캐시** — 브라우저는 최근 대화를 IndexedDB에 저장합니다.
-- **재연결 시 메시지 복구 (0.4.1 개발 중)** — SSE 연결이 복구되면 서버는 브라우저가 마지막으로 받은 메시지 ID를 기준으로 놓친 메시지를 다시 보냅니다. 놓친 메시지가 한 페이지를 넘으면 서버가 `resync` 이벤트를 보내고 브라우저가 최신 메시지 목록을 다시 불러옵니다.
+- **재연결 시 메시지 복구** — SSE 연결이 복구되면 서버는 브라우저가 마지막으로 받은 메시지 ID를 기준으로 놓친 메시지를 다시 보냅니다. 놓친 메시지가 한 페이지를 넘으면 서버가 `resync` 이벤트를 보내고 브라우저가 최신 메시지 목록을 다시 불러옵니다.
 - **단일 세션** — 같은 계정으로 다시 로그인하면 서버는 기존 세션의 브라우저에 `session-expired` 이벤트를 보내고 해당 SSE 연결을 닫습니다.
 
 [애플리케이션 아키텍처](docs/architecture.md) · [AWS 배포 가이드](docs/deployment-aws.md)

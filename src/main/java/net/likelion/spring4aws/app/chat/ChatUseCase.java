@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.app.support.TransactionCallbacks;
 import net.likelion.spring4aws.domain.chat.ChatMessage;
 import net.likelion.spring4aws.domain.chat.ChatMessageRepository;
 import net.likelion.spring4aws.domain.error.BusinessException;
@@ -17,8 +18,6 @@ import net.likelion.spring4aws.domain.port.ChatMessageEvent;
 import net.likelion.spring4aws.domain.port.ObjectStoragePort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Slf4j
 @Service
@@ -40,7 +39,9 @@ public class ChatUseCase {
         ChatMessage saved = chatMessageRepository.save(message);
         ChatMessageEvent event = toEvent(saved);
 
-        publishAfterCommit(event);
+        // Never broadcast a message that ends up rolled back. A publish failure must not fail the request
+        // either: the message is already stored, and a failed response would make the client resend it.
+        TransactionCallbacks.afterCommit("publish chat message", () -> chatEventBrokerPort.publishMessage(event));
         log.debug("Chat message saved id={} senderId={}", event.id(), senderId);
         return event;
     }
@@ -64,14 +65,20 @@ public class ChatUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<ChatMessageEvent> getMessagesAfter(Long afterId) {
-        if (afterId == null || afterId < 1L) {
-            return List.of();
+    public ChatReplayView getMessagesAfter(Long afterId) {
+        if (afterId == null || afterId < 0L) {
+            return ChatReplayView.none();
         }
-        return chatMessageRepository.findAfter(afterId, chatPolicyConfig.maxPageSize())
-                .stream()
-                .map(this::toEvent)
-                .toList();
+        int pageSize = chatPolicyConfig.maxPageSize();
+        List<ChatMessage> fetched = chatMessageRepository.findAfter(afterId, pageSize + 1);
+        if (fetched.size() > pageSize) {
+            return ChatReplayView.tooFarBehind();
+        }
+        List<ChatMessageEvent> missed = new ArrayList<>(fetched.size());
+        for (ChatMessage msg : fetched) {
+            missed.add(toEvent(msg));
+        }
+        return new ChatReplayView(missed, false);
     }
 
     private int clampPageSize(Integer requestedSize) {
@@ -79,19 +86,6 @@ public class ChatUseCase {
             return chatPolicyConfig.defaultPageSize();
         }
         return Math.max(1, Math.min(requestedSize, chatPolicyConfig.maxPageSize()));
-    }
-
-    private void publishAfterCommit(ChatMessageEvent event) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    chatEventBrokerPort.publishMessage(event);
-                }
-            });
-            return;
-        }
-        chatEventBrokerPort.publishMessage(event);
     }
 
     private ChatMessageEvent toEvent(ChatMessage message) {

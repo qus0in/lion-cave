@@ -1,6 +1,7 @@
 package net.likelion.spring4aws.ui.web;
 
 import net.likelion.spring4aws.app.auth.AuthenticatedMember;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -9,8 +10,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class AuthPageController {
-
-    private static final String DUPLICATE_LOGIN_REASON = "duplicate_login";
 
     @GetMapping("/login")
     public String loginPage(
@@ -21,7 +20,8 @@ public class AuthPageController {
         if (principal != null) {
             return "redirect:/lounge";
         }
-        model.addAttribute("duplicateLoginWarning", DUPLICATE_LOGIN_REASON.equals(reason));
+        model.addAttribute("duplicateLoginWarning", SessionEndReason.DUPLICATE_LOGIN.code().equals(reason));
+        model.addAttribute("sessionExpiredNotice", SessionEndReason.EXPIRED.code().equals(reason));
         return "pages/auth/login";
     }
 

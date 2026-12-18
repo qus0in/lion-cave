@@ -5,9 +5,9 @@
 <section class="center-stage">
     <div class="surface-card center-stage__card"
          data-avatar-uploader
-         data-upload-endpoint="/api/members/me/avatar"
-         data-reset-endpoint="/api/members/me/avatar"
-         th:attr="data-max-size-bytes=${avatarMaxSizeBytes},
+         th:attr="data-upload-endpoint=@{/api/members/me/avatar},
+                  data-reset-endpoint=@{/api/members/me/avatar},
+                  data-max-size-bytes=${avatarMaxSizeBytes},
                   data-allowed-mimes=${avatarAcceptMime},
                   data-msg-uploading=#{ui.profile.uploading},
                   data-msg-upload-success=#{ui.profile.upload-success},

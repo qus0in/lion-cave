@@ -1,6 +1,6 @@
 # ADR-0007: Docker 멀티플랫폼 빌드 및 AWS 인프라(`t4g.small` ASG + ALB + CloudFront/S3 + Valkey)
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 컨테이너 빌드, AWS 인프라 토폴로지, 배포 전략
 
@@ -64,5 +64,5 @@
 ## 참고 자료 (References)
 
 - [AWS 배포 및 인프라 운영 가이드](../deployment-aws.md)
-- [ADR-0002: `spring-cloud-aws-starter-s3:4.2.2` 도입 예정](./0002-use-spring-cloud-aws-starter-s3.md)
+- [ADR-0002: `spring-cloud-aws-starter-s3:4.2.2` 도입](./0002-use-spring-cloud-aws-starter-s3.md)
 - [ADR-0006: SSE + Valkey Pub/Sub 실시간 채팅](./0006-realtime-chat-sse-and-valkey-pubsub.md)

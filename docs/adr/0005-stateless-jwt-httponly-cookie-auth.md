@@ -1,6 +1,6 @@
 # ADR-0005: 간편 가입(`username`/`password`) 및 HttpOnly Cookie 기반 무상태 JWT 인증
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 인증·인가 (Spring Security, OAuth2 Resource Server, Thymeleaf SSR)
 - **관련 의존성**: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `thymeleaf-extras-springsecurity6`

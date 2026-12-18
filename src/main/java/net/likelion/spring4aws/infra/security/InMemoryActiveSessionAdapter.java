@@ -43,20 +43,19 @@ public class InMemoryActiveSessionAdapter implements ActiveSessionPort {
     }
 
     @Override
-    public boolean isActive(Long memberId, String sessionId) {
-        if (memberId == null || sessionId == null) {
-            return false;
+    public Optional<String> findActiveSessionId(Long memberId) {
+        if (memberId == null) {
+            return Optional.empty();
         }
-        Instant now = clock.instant();
         SessionEntry entry = activeSessions.get(memberId);
         if (entry == null) {
-            return false;
+            return Optional.empty();
         }
-        if (!entry.expiresAt().isAfter(now)) {
+        if (!entry.expiresAt().isAfter(clock.instant())) {
             activeSessions.remove(memberId, entry);
-            return false;
+            return Optional.empty();
         }
-        return entry.sessionId().equals(sessionId);
+        return Optional.of(entry.sessionId());
     }
 
     @Override

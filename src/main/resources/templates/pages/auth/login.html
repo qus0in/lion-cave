@@ -11,8 +11,13 @@
         <h1 class="page-title" th:text="#{ui.auth.login.title}"></h1>
         <p class="page-description" th:text="#{ui.auth.login.subtitle}"></p>
 
-        <div th:if="${duplicateLoginWarning}"
-             th:replace="~{components/alert :: banner('warning', 'triangle-alert', #{ui.auth.duplicate-login})}"></div>
+        <!--/* th:replace runs before th:if on the same tag, so the condition lives on a wrapping block. */-->
+        <th:block th:if="${duplicateLoginWarning}">
+            <div th:replace="~{components/alert :: banner('warning', 'triangle-alert', #{ui.auth.duplicate-login})}"></div>
+        </th:block>
+        <th:block th:if="${sessionExpiredNotice}">
+            <div th:replace="~{components/alert :: banner('info', 'history', #{ui.auth.session-expired})}"></div>
+        </th:block>
 
         <div class="alert-banner alert-banner--info is-hidden" role="status" data-cookie-blocked-banner>
             <z-icon class="icon-inline" icon="triangle-alert" size="20" stroke-width="2" decorative></z-icon>

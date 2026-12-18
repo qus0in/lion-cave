@@ -6,7 +6,8 @@
          data-chat-lounge
          data-stream-endpoint="/api/chat/stream"
          data-messages-endpoint="/api/chat/messages"
-         data-duplicate-redirect="/login?reason=duplicate_login"
+         data-session-endpoint="/api/members/me"
+         data-login-url="/login"
          th:attr="data-current-member-id=${profile.memberId},
                   data-max-length=${maxMessageLength},
                   data-next-before-id=${initialHistory.hasMore ? initialHistory.nextBeforeId : null},

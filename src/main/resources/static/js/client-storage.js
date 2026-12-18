@@ -9,17 +9,21 @@
     const createSafeWebStorage = (storageGetter, prefix) => ({
         get(key, fallback = null) {
             const fullKey = `${prefix}.${key}`;
+            if (memoryFallback.has(fullKey)) {
+                return memoryFallback.get(fullKey) ?? fallback;
+            }
             try {
                 const value = storageGetter().getItem(fullKey);
                 return value !== null ? value : fallback;
             } catch (_err) {
-                return memoryFallback.has(fullKey) ? memoryFallback.get(fullKey) : fallback;
+                return fallback;
             }
         },
         set(key, value) {
             const fullKey = `${prefix}.${key}`;
             try {
                 storageGetter().setItem(fullKey, String(value));
+                memoryFallback.delete(fullKey);
             } catch (_err) {
                 memoryFallback.set(fullKey, String(value));
             }
@@ -30,7 +34,7 @@
             try {
                 storageGetter().removeItem(fullKey);
             } catch (_err) {
-                // Storage blocked; memory fallback already cleared.
+                memoryFallback.set(fullKey, null);
             }
         }
     });
@@ -50,7 +54,20 @@
                 db.createObjectStore(CHAT_CACHE_STORE, { keyPath: "id" });
             }
         };
-        request.onsuccess = () => resolve(request.result);
+        let blocked = false;
+        request.onblocked = () => {
+            blocked = true;
+            resolve(null);
+        };
+        request.onsuccess = () => {
+            const db = request.result;
+            if (blocked) {
+                db.close();
+                return;
+            }
+            db.onversionchange = () => db.close();
+            resolve(db);
+        };
         request.onerror = () => reject(request.error);
     });
 

@@ -1,6 +1,6 @@
 # ADR-0010: 외부 설정(`application.yaml`·프로파일·`.env`·`@ConfigurationProperties`) 및 Thymeleaf 메시지 외부화
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 애플리케이션 설정 관리, 환경변수 바인딩, UI 문구 외부화(유사 i18n)
 

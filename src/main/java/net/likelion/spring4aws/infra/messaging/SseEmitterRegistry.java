@@ -2,15 +2,16 @@ package net.likelion.spring4aws.infra.messaging;
 
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.app.chat.ChatReplayView;
 import net.likelion.spring4aws.app.chat.ChatStreamPort;
 import net.likelion.spring4aws.app.chat.ChatUseCase;
 import net.likelion.spring4aws.domain.port.ChatMessageEvent;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.infra.config.properties.AppChatProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ public class SseEmitterRegistry implements ChatStreamPort {
     public static final String EVENT_CONNECTED = "connected";
     public static final String EVENT_MESSAGE = "message";
     public static final String EVENT_HEARTBEAT = "heartbeat";
+    public static final String EVENT_RESYNC = "resync";
     public static final String EVENT_SESSION_EXPIRED = "session-expired";
 
     private final AppChatProperties chatProperties;
@@ -49,13 +51,8 @@ public class SseEmitterRegistry implements ChatStreamPort {
                 .name(EVENT_CONNECTED)
                 .data(Map.of("status", "connected", "onlineCount", countUniqueMembers())));
 
-        if (sentConnected && lastEventId != null && lastEventId > 0L) {
-            List<ChatMessageEvent> missed = chatUseCase.getMessagesAfter(lastEventId);
-            for (ChatMessageEvent msg : missed) {
-                if (!sendMessageEvent(key, emitter, msg)) {
-                    break;
-                }
-            }
+        if (sentConnected && lastEventId != null) {
+            replayMissedMessages(key, emitter, lastEventId);
         }
         return emitter;
     }
@@ -78,7 +75,7 @@ public class SseEmitterRegistry implements ChatStreamPort {
         }
     }
 
-    public int evictSession(Long memberId, String evictedSessionId) {
+    public int evictSession(Long memberId, String evictedSessionId, SessionEndReason reason) {
         if (memberId == null || evictedSessionId == null) {
             return 0;
         }
@@ -92,7 +89,7 @@ public class SseEmitterRegistry implements ChatStreamPort {
                     try {
                         emitter.send(SseEmitter.event()
                                 .name(EVENT_SESSION_EXPIRED)
-                                .data(Map.of("reason", "duplicate_login")));
+                                .data(Map.of("reason", reason.code())));
                     } catch (IOException | IllegalStateException ignored) {
                         // Client already disconnected
                     } finally {
@@ -106,13 +103,13 @@ public class SseEmitterRegistry implements ChatStreamPort {
             }
         }
         if (evictedCount > 0) {
-            log.warn("Evicted live SSE connections due to duplicate login memberId={} count={}",
-                    memberId, evictedCount);
+            log.info("Closed live SSE connections of ended session memberId={} reason={} count={}",
+                    memberId, reason.code(), evictedCount);
         }
         return evictedCount;
     }
 
-    @Scheduled(fixedDelayString = "${app.chat.heartbeat-interval-millis:25000}")
+    @Scheduled(fixedDelayString = "${app.chat.heartbeat-interval-millis}")
     public void sendHeartbeats() {
         if (emitters.isEmpty()) {
             return;
@@ -135,6 +132,25 @@ public class SseEmitterRegistry implements ChatStreamPort {
                 } catch (IllegalStateException ignored) {
                     // Already completed
                 }
+            }
+        }
+    }
+
+    /**
+     * The emitter is registered before the replay so no live message is lost in between. A live message may
+     * therefore arrive before or alongside the replayed ones; the client de-duplicates and orders by id.
+     */
+    private void replayMissedMessages(EmitterKey key, SseEmitter emitter, Long lastEventId) {
+        ChatReplayView replay = chatUseCase.getMessagesAfter(lastEventId);
+        if (replay.overflow()) {
+            sendSafely(key, emitter, SseEmitter.event()
+                    .name(EVENT_RESYNC)
+                    .data(Map.of("reason", "replay_overflow")));
+            return;
+        }
+        for (ChatMessageEvent msg : replay.messages()) {
+            if (!sendMessageEvent(key, emitter, msg)) {
+                return;
             }
         }
     }

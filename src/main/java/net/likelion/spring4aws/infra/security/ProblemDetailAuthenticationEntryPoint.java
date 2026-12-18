@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.likelion.spring4aws.domain.error.ErrorCode;
 import net.likelion.spring4aws.domain.error.ErrorDescriptor;
 import net.likelion.spring4aws.domain.error.ErrorDescriptorResolver;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.infra.web.HttpRequestClassifier;
 import net.likelion.spring4aws.infra.web.ProblemDetailConverter;
 import org.springframework.http.MediaType;
@@ -32,12 +33,15 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             HttpServletResponse response,
             AuthenticationException authException
     ) throws IOException {
-        boolean duplicateLogin = JwtCookieAuthenticationFilter.REASON_DUPLICATE_LOGIN.equals(
-                request.getAttribute(JwtCookieAuthenticationFilter.ATTR_AUTH_FAILURE_REASON)
-        );
+        Object reasonAttribute = request.getAttribute(JwtCookieAuthenticationFilter.ATTR_AUTH_FAILURE_REASON);
+        SessionEndReason reason = reasonAttribute instanceof SessionEndReason
+                ? (SessionEndReason) reasonAttribute
+                : null;
 
         if (HttpRequestClassifier.isApiRequest(request)) {
-            ErrorCode errorCode = duplicateLogin ? ErrorCode.DUPLICATE_LOGIN : ErrorCode.UNAUTHORIZED;
+            ErrorCode errorCode = reason == SessionEndReason.DUPLICATE_LOGIN
+                    ? ErrorCode.DUPLICATE_LOGIN
+                    : ErrorCode.UNAUTHORIZED;
             log.warn("Unauthorized API access code={} path={}", errorCode.getCode(), request.getRequestURI());
             ErrorDescriptor descriptor = errorDescriptorResolver.resolve(errorCode, request.getRequestURI());
             ProblemDetail problem = ProblemDetailConverter.toProblemDetail(descriptor);
@@ -48,9 +52,8 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
             return;
         }
 
-        String redirectTarget = duplicateLogin
-                ? "/login?reason=" + JwtCookieAuthenticationFilter.REASON_DUPLICATE_LOGIN
-                : "/login";
+        // A reason is present only when a token was sent and rejected, so a first-time visitor gets no notice.
+        String redirectTarget = reason != null ? "/login?reason=" + reason.code() : "/login";
         response.sendRedirect(redirectTarget);
     }
 }

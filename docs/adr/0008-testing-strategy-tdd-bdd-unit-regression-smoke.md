@@ -1,6 +1,6 @@
 # ADR-0008: TDD/BDD 기반 유닛·회귀(재귀)·스모크 테스트 전략
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 품질 보증, 테스트 피라미드, 개발 워크플로
 - **관련 도구**: JUnit 5, AssertJ, Mockito, Spring Boot Test (`@WebMvcTest` 등)

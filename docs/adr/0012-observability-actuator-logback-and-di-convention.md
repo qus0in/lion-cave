@@ -1,6 +1,6 @@
 # ADR-0012: Actuator 헬스체크, SLF4J/Logback 로깅 및 `@RequiredArgsConstructor` 생성자 주입 컨벤션
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 관측성(헬스체크·로깅), 코드/DI 컨벤션
 - **관련 의존성**: `spring-boot-starter-actuator`, `logback-classic` (Spring Boot 기본 SLF4J 구현체), `lombok`
@@ -27,6 +27,7 @@
 - `src/main/resources/logback-spring.xml`에서 Spring 프로파일(`<springProfile>`)별로 Appender와 로그 레벨을 분리합니다:
   - **`local`**: 개발 가독성을 위한 컬러 콘솔 패턴, `net.likelion.spring4aws` `DEBUG` 레벨.
   - **`prod`**: Docker 표준 출력(`stdout`) 단일 라인 구조화 포맷, 애플리케이션 `INFO` / 프레임워크 `WARN~INFO` 레벨. Docker 내장 **`awslogs` 로깅 드라이버**(`mode=non-blocking`, `max-buffer-size=4m`)를 사용해 별도 에이전트 메모리 부담 없이 CloudWatch Logs로 직접 전송합니다(EC2 IAM Instance Profile에 `logs:CreateLogGroup`/`CreateLogStream`/`PutLogEvents` 최소 권한 부여, Log Group 보존 기간 7~14일 설정).
+- `logback-spring.xml`은 Spring Boot의 `org/springframework/boot/logging/logback/defaults.xml`을 include합니다. `prod` 패턴이 쓰는 `%wEx`(스택트레이스 한 줄 출력)가 여기서 등록되며, 빠지면 Logback 설정 오류로 애플리케이션이 기동하지 않습니다(0.4.1, `LogbackConfigurationTest`로 프로파일별 초기화 검증).
 - **적절한 로그 레벨 및 기록 기준**:
   - `ERROR`: 처리되지 않은 500 예외, 외부 인프라(S3/Valkey/DB) 통신 실패 등 즉시 대응이 필요한 장애(스택 트레이스 포함).
   - `WARN`: 예상된 비즈니스/보안 이상 징후(중복 로그인 강제 만료, 잘못된 파일 시그니처 업로드 시도, 비정상 토큰 접근 등).

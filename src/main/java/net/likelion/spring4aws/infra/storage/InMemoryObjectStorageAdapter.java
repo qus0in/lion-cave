@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.app.storage.LocalObjectReadPort;
 import net.likelion.spring4aws.domain.port.ObjectStoragePort;
 import net.likelion.spring4aws.infra.config.properties.AppStorageProperties;
 import org.springframework.context.annotation.Profile;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("!prod")
 @RequiredArgsConstructor
-public class InMemoryObjectStorageAdapter implements ObjectStoragePort {
+public class InMemoryObjectStorageAdapter implements ObjectStoragePort, LocalObjectReadPort {
 
     private final AppStorageProperties storageProperties;
     private final ConcurrentHashMap<String, StoredObject> store = new ConcurrentHashMap<>();
@@ -39,19 +40,15 @@ public class InMemoryObjectStorageAdapter implements ObjectStoragePort {
         if (key == null || key.isBlank()) {
             return null;
         }
-        String base = storageProperties.localServePath();
-        String normalizedBase = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
         String normalizedKey = key.startsWith("/") ? key.substring(1) : key;
-        return normalizedBase + "/" + normalizedKey;
+        return storageProperties.localServePath() + "/" + normalizedKey;
     }
 
+    @Override
     public Optional<StoredObject> find(String key) {
         if (key == null || key.isBlank()) {
             return Optional.empty();
         }
         return Optional.ofNullable(store.get(key));
-    }
-
-    public record StoredObject(byte[] content, String contentType) {
     }
 }

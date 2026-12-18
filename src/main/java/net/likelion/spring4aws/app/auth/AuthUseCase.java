@@ -13,6 +13,7 @@ import net.likelion.spring4aws.domain.member.PasswordPolicy;
 import net.likelion.spring4aws.domain.member.UsernamePolicy;
 import net.likelion.spring4aws.domain.port.ActiveSessionPort;
 import net.likelion.spring4aws.domain.port.PasswordHasherPort;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.domain.port.SessionEvictionPublisherPort;
 import net.likelion.spring4aws.domain.port.TokenProviderPort;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -80,6 +81,10 @@ public class AuthUseCase {
             return;
         }
         boolean cleared = activeSessionPort.clearIfMatches(memberId, sessionId);
+        if (cleared) {
+            // Other tabs of this session may still hold an open SSE stream; close them right away.
+            publishSessionEvictedQuietly(memberId, sessionId, SessionEndReason.LOGOUT);
+        }
         log.info("Member logout memberId={} sessionCleared={}", memberId, cleared);
     }
 
@@ -93,10 +98,21 @@ public class AuthUseCase {
         );
         if (previousSessionId.isPresent() && !previousSessionId.get().equals(newSessionId)) {
             log.warn("Duplicate login detected; evicting previous session memberId={}", member.getId());
-            sessionEvictionPublisherPort.publishSessionEvicted(member.getId(), previousSessionId.get());
+            publishSessionEvictedQuietly(member.getId(), previousSessionId.get(), SessionEndReason.DUPLICATE_LOGIN);
         }
         String accessToken = tokenProviderPort.issueAccessToken(member.getId(), member.getUsername(), newSessionId);
         return new AuthResult(member.getId(), member.getUsername(), newSessionId, accessToken, ttlSeconds);
     }
 
+    /**
+     * The session is already invalid for every new request at this point. The notification only closes
+     * streams that are still open, so a broker failure must not fail the login or logout itself.
+     */
+    private void publishSessionEvictedQuietly(Long memberId, String sessionId, SessionEndReason reason) {
+        try {
+            sessionEvictionPublisherPort.publishSessionEvicted(memberId, sessionId, reason);
+        } catch (RuntimeException ex) {
+            log.warn("Failed to publish session eviction memberId={} reason={}", memberId, reason.code(), ex);
+        }
+    }
 }

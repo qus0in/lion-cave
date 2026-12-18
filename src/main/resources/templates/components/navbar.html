@@ -30,8 +30,9 @@
                 <z-icon class="icon-inline" icon="messages-square" size="18" stroke-width="2" decorative></z-icon>
                 <span th:text="#{ui.nav.lounge}">라운지</span>
             </a>
-            <a class="nav-user-pill" sec:authorize="isAuthenticated()" th:href="@{/profile}">
-                <span th:replace="~{components/avatar :: avatar(${currentProfile != null ? currentProfile.username : #authentication.principal.username}, ${currentProfile != null ? currentProfile.avatarUrl : null}, 'sm', true)}"></span>
+            <a class="nav-user-pill" sec:authorize="isAuthenticated()" th:href="@{/profile}"
+               th:attr="aria-current=${profilePage} ? 'page' : null, aria-label=#{ui.nav.profile}">
+                <span th:replace="~{components/avatar :: avatar(${profile != null ? profile.username : #authentication.principal.username}, ${profile != null ? profile.avatarUrl : null}, 'sm', true)}"></span>
                 <span sec:authentication="principal.username">user</span>
             </a>
             <button type="button"

@@ -31,8 +31,7 @@ class InMemoryActiveSessionAdapterTest {
 
             assertThat(firstPrev).isEmpty();
             assertThat(secondPrev).contains("sid-1");
-            assertThat(adapter.isActive(1L, "sid-1")).isFalse();
-            assertThat(adapter.isActive(1L, "sid-2")).isTrue();
+            assertThat(adapter.findActiveSessionId(1L)).contains("sid-2");
         }
 
         @Test
@@ -45,11 +44,11 @@ class InMemoryActiveSessionAdapterTest {
             boolean staleCleared = adapter.clearIfMatches(1L, "sid-old");
 
             assertThat(staleCleared).isFalse();
-            assertThat(adapter.isActive(1L, "sid-new")).isTrue();
+            assertThat(adapter.findActiveSessionId(1L)).contains("sid-new");
 
             boolean activeCleared = adapter.clearIfMatches(1L, "sid-new");
             assertThat(activeCleared).isTrue();
-            assertThat(adapter.isActive(1L, "sid-new")).isFalse();
+            assertThat(adapter.findActiveSessionId(1L)).isEmpty();
         }
 
         @Test
@@ -75,10 +74,10 @@ class InMemoryActiveSessionAdapterTest {
 
             InMemoryActiveSessionAdapter adapter = new InMemoryActiveSessionAdapter(mutableClock);
             adapter.register(1L, "sid-1", Duration.ofSeconds(60));
-            assertThat(adapter.isActive(1L, "sid-1")).isTrue();
+            assertThat(adapter.findActiveSessionId(1L)).contains("sid-1");
 
             now.set(now.get().plusSeconds(61));
-            assertThat(adapter.isActive(1L, "sid-1")).isFalse();
+            assertThat(adapter.findActiveSessionId(1L)).isEmpty();
             assertThat(adapter.register(1L, "sid-2", Duration.ofSeconds(60))).isEmpty();
         }
     }

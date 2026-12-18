@@ -20,7 +20,17 @@
             .map((v) => v.trim().toLowerCase())
             .filter(Boolean);
 
+        const preview = root.querySelector("[data-avatar-preview] [data-user-avatar]");
+        let savedAvatarUrl = preview.querySelector("[data-avatar-img]").getAttribute("src");
         let localPreviewObjectUrl = null;
+        let pending = false;
+
+        const setPending = (value) => {
+            pending = value;
+            fileInput.disabled = value;
+            uploadButton.disabled = value;
+            resetButton.disabled = value;
+        };
 
         const clearFeedback = () => {
             if (!feedbackBanner || !feedbackText) {
@@ -43,28 +53,32 @@
             feedbackText.textContent = message;
         };
 
-        const updateAvatarContainers = (avatarUrl) => {
-            const containers = document.querySelectorAll("[data-user-avatar]");
-            for (const container of containers) {
-                const img = container.querySelector("[data-avatar-img]");
-                const fallback = container.querySelector("[data-avatar-fallback]");
-                if (avatarUrl) {
-                    if (img) {
-                        img.src = avatarUrl;
-                        img.classList.remove("is-hidden");
-                    }
-                    if (fallback) {
-                        fallback.classList.add("is-hidden");
-                    }
-                } else {
-                    if (img) {
-                        img.removeAttribute("src");
-                        img.classList.add("is-hidden");
-                    }
-                    if (fallback) {
-                        fallback.classList.remove("is-hidden");
-                    }
-                }
+        const renderAvatar = (container, avatarUrl) => {
+            const img = container.querySelector("[data-avatar-img]");
+            const fallback = container.querySelector("[data-avatar-fallback]");
+            if (avatarUrl) {
+                img.src = avatarUrl;
+            } else {
+                img.removeAttribute("src");
+            }
+            img.classList.toggle("is-hidden", !avatarUrl);
+            fallback.classList.toggle("is-hidden", Boolean(avatarUrl));
+        };
+
+        const clearPreview = () => {
+            renderAvatar(preview, savedAvatarUrl);
+            if (localPreviewObjectUrl) {
+                URL.revokeObjectURL(localPreviewObjectUrl);
+                localPreviewObjectUrl = null;
+            }
+        };
+
+        const saveAvatar = (avatarUrl) => {
+            savedAvatarUrl = avatarUrl;
+            clearPreview();
+            fileInput.value = "";
+            for (const container of document.querySelectorAll("[data-user-avatar]")) {
+                renderAvatar(container, savedAvatarUrl);
             }
         };
 
@@ -88,7 +102,8 @@
         if (fileInput) {
             fileInput.addEventListener("change", () => {
                 clearFeedback();
-                const file = fileInput.files && fileInput.files[0];
+                clearPreview();
+                const file = fileInput.files[0];
                 if (!file) {
                     return;
                 }
@@ -96,28 +111,17 @@
                     fileInput.value = "";
                     return;
                 }
-                if (localPreviewObjectUrl) {
-                    URL.revokeObjectURL(localPreviewObjectUrl);
-                }
                 localPreviewObjectUrl = URL.createObjectURL(file);
-                const preview = root.querySelector("[data-avatar-preview]");
-                if (preview) {
-                    const img = preview.querySelector("[data-avatar-img]");
-                    const fallback = preview.querySelector("[data-avatar-fallback]");
-                    if (img) {
-                        img.src = localPreviewObjectUrl;
-                        img.classList.remove("is-hidden");
-                    }
-                    if (fallback) {
-                        fallback.classList.add("is-hidden");
-                    }
-                }
+                renderAvatar(preview, localPreviewObjectUrl);
             });
         }
 
         if (uploadForm) {
             uploadForm.addEventListener("submit", async (event) => {
                 event.preventDefault();
+                if (pending) {
+                    return;
+                }
                 clearFeedback();
                 const file = fileInput && fileInput.files && fileInput.files[0];
                 if (!validateFile(file)) {
@@ -125,9 +129,7 @@
                 }
 
                 const originalText = uploadLabel ? uploadLabel.textContent : "";
-                if (uploadButton) {
-                    uploadButton.disabled = true;
-                }
+                setPending(true);
                 if (uploadLabel && root.dataset.msgUploading) {
                     uploadLabel.textContent = root.dataset.msgUploading;
                 }
@@ -140,10 +142,7 @@
                         body: formData
                     });
                     if (result.ok && result.data) {
-                        updateAvatarContainers(result.data.avatarUrl);
-                        if (fileInput) {
-                            fileInput.value = "";
-                        }
+                        saveAvatar(result.data.avatarUrl);
                         showFeedback("success", root.dataset.msgUploadSuccess || "Uploaded");
                         return;
                     }
@@ -152,9 +151,7 @@
                 } catch (_err) {
                     showFeedback("danger", root.dataset.msgNetwork || "Network error");
                 } finally {
-                    if (uploadButton) {
-                        uploadButton.disabled = false;
-                    }
+                    setPending(false);
                     if (uploadLabel) {
                         uploadLabel.textContent = originalText;
                     }
@@ -164,17 +161,17 @@
 
         if (resetButton) {
             resetButton.addEventListener("click", async () => {
+                if (pending) {
+                    return;
+                }
                 clearFeedback();
-                resetButton.disabled = true;
+                setPending(true);
                 try {
                     const result = await window.appHttp.requestJson(root.dataset.resetEndpoint, {
                         method: "DELETE"
                     });
                     if (result.ok) {
-                        updateAvatarContainers(null);
-                        if (fileInput) {
-                            fileInput.value = "";
-                        }
+                        saveAvatar(null);
                         showFeedback("success", root.dataset.msgResetSuccess || "Reset");
                         return;
                     }
@@ -183,7 +180,7 @@
                 } catch (_err) {
                     showFeedback("danger", root.dataset.msgNetwork || "Network error");
                 } finally {
-                    resetButton.disabled = false;
+                    setPending(false);
                 }
             });
         }

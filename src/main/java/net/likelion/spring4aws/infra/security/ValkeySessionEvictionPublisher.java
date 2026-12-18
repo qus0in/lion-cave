@@ -2,6 +2,7 @@ package net.likelion.spring4aws.infra.security;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.likelion.spring4aws.domain.port.SessionEndReason;
 import net.likelion.spring4aws.domain.port.SessionEvictionPublisherPort;
 import net.likelion.spring4aws.infra.config.properties.AppChatProperties;
 import org.springframework.context.annotation.Profile;
@@ -20,10 +21,10 @@ public class ValkeySessionEvictionPublisher implements SessionEvictionPublisherP
     private final ObjectMapper objectMapper;
 
     @Override
-    public void publishSessionEvicted(Long memberId, String evictedSessionId) {
-        String payload = objectMapper.writeValueAsString(new SessionEvictedEvent(memberId, evictedSessionId));
+    public void publishSessionEvicted(Long memberId, String evictedSessionId, SessionEndReason reason) {
+        String payload = objectMapper.writeValueAsString(new SessionEvictedEvent(memberId, evictedSessionId, reason));
         redisTemplate.convertAndSend(chatProperties.sessionEvictedChannel(), payload);
-        log.info("Published Valkey session eviction event channel={} memberId={}",
-                chatProperties.sessionEvictedChannel(), memberId);
+        log.info("Published Valkey session eviction event channel={} memberId={} reason={}",
+                chatProperties.sessionEvictedChannel(), memberId, reason.code());
     }
 }

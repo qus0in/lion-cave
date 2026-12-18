@@ -1,6 +1,6 @@
-# ADR-0003: 서버 사이드 렌더링 UI 구성을 위해 0build (`0build.dev`) 도입 예정
+# ADR-0003: 서버 사이드 렌더링 UI 구성을 위해 0build (`0build.dev`) 도입
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 프론트엔드 UI / 디자인 시스템 (Thymeleaf SSR 뷰 레이어)
 - **대상 도구**: 0build (`https://0build.dev`)

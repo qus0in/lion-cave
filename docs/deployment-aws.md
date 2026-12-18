@@ -8,28 +8,28 @@
 
 로컬 개발 환경(`arm64` / `amd64`)과 AWS Graviton2 EC2(`t4g.small`, `linux/arm64`) 모두에서 동일한 `Dockerfile`로 빌드·실행할 수 있도록 멀티스테이지 구성을 사용합니다.
 
-### 1.1 `Dockerfile` 구성 방향 (예정)
+### 1.1 `Dockerfile` 구성 방향
 
 - **Builder 스테이지**: `amazoncorretto:21-jdk` (Amazon Corretto 공식 이미지, `linux/amd64`·`linux/arm64` 멀티아치 — 운영 EC2 `t4g.small`은 Graviton2 `linux/arm64` 네이티브)
   - Gradle Wrapper(`./gradlew`) 의존성 캐시 레이어 분리
-  - 소형 EC2 직접 빌드 시 메모리 안정성을 위해 `--no-daemon` 및 `GRADLE_OPTS="-Xmx1024m"` 적용
-  - 빌드 시 유닛/스모크 테스트 또는 `-x test`(배포 전 CI에서 이미 검증한 경우) 정책 선택 가능
+  - 소형 EC2 직접 빌드 시 메모리 안정성을 위해 `--no-daemon` 및 `-Dorg.gradle.jvmargs=-Xmx1024m --max-workers=2` 적용
+  - 기본 빌드는 `check bootJar`를 실행합니다. CI에서 같은 소스를 검증했다면 `--build-arg SKIP_TESTS=true`로 테스트를 생략할 수 있습니다.
 - **Runtime 스테이지**: `amazoncorretto:21-headless` (Corretto 21의 런타임 전용 변형, 비루트 사용자 `appuser` 실행)
   - JVM 컨테이너 메모리 제어: `-XX:MaxRAMPercentage=70.0 -XX:+UseG1GC`
-  - 포트: `8080` 노출, `HEALTHCHECK`는 `/actuator/health` 연동 가능
+  - 포트: `8080` 노출, `HEALTHCHECK`는 `/actuator/health` 연동
 
 ### 1.2 멀티플랫폼 검증 명령 (로컬 `buildx`)
 
 ```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t spring4aws:latest \
+  --output=type=cacheonly \
   .
 ```
 
 ---
 
-## 2. 환경 변수 (`.env`) 명세 (예정)
+## 2. 환경 변수 (`.env`) 명세
 
 `.env` 파일은 **절대 Git에 커밋하지 않으며**, 저장소에는 키 목록만 담긴 `.env.example`을 유지합니다.
 
@@ -43,6 +43,8 @@ docker buildx build \
 | `VALKEY_HOST` | ElastiCache for Valkey 엔드포인트 | `<valkey-endpoint>` |
 | `VALKEY_PORT` | Valkey 포트 | `6379` |
 | `VALKEY_SSL_ENABLED` | 전송 중 암호화(TLS) 여부 | `true` (운영 권장) |
+| `VALKEY_CONNECT_TIMEOUT` | Valkey 연결 타임아웃 (선택) | 기본 `2s` |
+| `VALKEY_TIMEOUT` | Valkey 명령 타임아웃 (선택). 인증된 모든 요청이 활성 세션을 조회하므로 장애 시 빠르게 실패하도록 짧게 유지 | 기본 `2s` |
 | `AWS_REGION` | AWS 리전 | `ap-northeast-2` |
 | `AWS_S3_BUCKET` | 아바타 저장용 S3 버킷명 | Private 버킷 |
 | `CLOUDFRONT_BASE_URL` | 아바타 서빙용 CloudFront 도메인 | `https://cdn.example.com` |
@@ -64,33 +66,20 @@ docker buildx build \
 | EC2 내 직접 `docker build` | Gradle + QueryDSL APT 시 OOM 위험 매우 높음 | **2 GiB Swap 병행 시 안정적 빌드 가능** |
 | 런타임 안정성 (JVM + OS) | 빠듯함 (SSE 동시 연결 시 GC 압박) | 여유 있음 (`-XX:MaxRAMPercentage=70.0`) |
 
-### 3.2 배포 흐름 (`git clone` + `.env` + `docker build`)
+### 3.2 EC2 배포와 롤백
 
-각 EC2 인스턴스(Launch Template User Data 또는 배포 스크립트)에서 아래 순서로 실행합니다.
+Linux 호스트에 Docker, Bash, `flock`을 설치하고 배포할 버전을 체크아웃합니다. 인스턴스 역할에 아래 S3 및 로그 권한을 부여합니다. 컨테이너에서 인스턴스 역할을 사용할 수 있도록 IMDSv2 설정과 네트워크를 확인합니다.
 
-1. **Swap 2 GiB 확보** (초기 부팅 시 1회): 직접 `docker build` 중 메모리 피크로 인한 OOM 방지.
-2. **소스 클론 / 갱신**: `git clone <repo-url>` (또는 `git pull`).
-3. **`.env` 주입**: 운영 배포 시 AWS Systems Manager Parameter Store / Secrets Manager에서 내려받아 `.env` 생성(권한 `600`) 또는 안전한 수동 배치.
-4. **이미지 빌드 및 실행 (Docker 내장 `awslogs` 드라이버 적용)**:
+1. `.env.example`을 참고해 운영 설정을 준비합니다. 실행 사용자 소유의 일반 파일로 저장하고 권한을 `600`으로 제한합니다. 두 서버에 같은 JWT 시크릿을 설정합니다. 정적 AWS 키를 넣지 않습니다.
+2. 대상 그룹에서 한 번에 한 인스턴스씩 연결을 종료하고 아래 명령을 실행합니다.
    ```bash
-   docker build -t spring4aws:prod .
-   docker run -d --name spring4aws \
-     --restart unless-stopped \
-     --env-file .env \
-     --log-driver=awslogs \
-     --log-opt awslogs-region="${AWS_REGION:-ap-northeast-2}" \
-     --log-opt awslogs-group=/spring4aws/prod/app \
-     --log-opt awslogs-create-group=true \
-     --log-opt tag="{{.Name}}/{{.ID}}" \
-     --log-opt mode=non-blocking \
-     --log-opt max-buffer-size=4m \
-     -p 8080:8080 \
-     spring4aws:prod
+   ./scripts/production.sh deploy /etc/spring4aws/prod.env
    ```
-   - `mode=non-blocking` + `max-buffer-size=4m`으로 CloudWatch 전송 지연이 Spring 앱 스레드를 블로킹하지 않도록 보호합니다.
-   - CloudWatch Log Group(`/spring4aws/prod/app`)에는 무한 적재 과금을 방지하기 위해 **보존 기간(Retention, 예: 7~14일)**을 설정합니다.
+3. 스크립트는 테스트와 빌드를 마친 뒤 기존 컨테이너를 중지하고 새 컨테이너를 시작합니다. `prod`, 포트 8080, Secure 쿠키를 강제합니다. 새 컨테이너가 180초 안에 정상 상태가 되지 않으면 직전 컨테이너 복구를 시도합니다.
+4. 대상 그룹에 다시 등록하고 ALB 상태 검사와 채팅 송수신을 확인한 후 다음 인스턴스로 진행합니다. CloudWatch 로그 그룹의 보존 기간을 지정합니다.
+5. 수동 롤백은 `./scripts/production.sh rollback`을 실행합니다. 이전 컨테이너와 환경 설정만 복원하므로 Flyway 변경 사항은 별도로 호환성을 확인해야 합니다.
 
-> **주의 (Auto Scaling Warm-up)**: 새 EC2가 뜰 때마다 직접 `docker build`를 수행하므로 기동까지 수 분이 걸릴 수 있습니다. ASG의 **Health Check Grace Period를 300~600초**로 넉넉히 설정해야 빌드 도중 비정상 인스턴스로 오판해 재시작하는 루프를 막을 수 있습니다. (향후 CI에서 멀티플랫폼 이미지를 미리 빌드해 ECR에 푸시하면 기동 시간을 수십 초로 단축할 수 있습니다.)
+멀티플랫폼 검증 명령은 빌드 캐시만 생성합니다. 호스트에서 실행할 이미지는 배포 스크립트가 해당 아키텍처로 빌드합니다.
 
 ### 3.3 Auto Scaling Group & ALB 설정 포인트
 

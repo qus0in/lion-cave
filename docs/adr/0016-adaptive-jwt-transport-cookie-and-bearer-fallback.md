@@ -1,6 +1,6 @@
 # ADR-0016: 쿠키 허용 여부에 따른 유동적 JWT 전송 전략 (HttpOnly Cookie 우선 + Bearer 폴백)
 
-- **상태**: Accepted (도입 예정)
+- **상태**: Accepted
 - **작성일**: 2026-12-17
 - **대상 영역**: 인증 전송 계층 (HttpOnly Cookie / Bearer Fallback / SSE 스트림 인증)
 - **관련 ADR**: [ADR-0005](./0005-stateless-jwt-httponly-cookie-auth.md), [ADR-0006](./0006-realtime-chat-sse-and-valkey-pubsub.md), [ADR-0009](./0009-single-active-session-multi-login-restriction.md), [ADR-0015](./0015-theme-and-browser-storage-strategy.md)

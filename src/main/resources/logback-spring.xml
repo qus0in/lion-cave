@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration scan="false">
+    <!-- Registers Spring Boot's conversion words. Without it %wEx (prod pattern) is a configuration error
+         and the application refuses to start. -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
     <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="spring4aws"/>
 
     <springProfile name="local | default">
