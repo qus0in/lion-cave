@@ -43,26 +43,28 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Browser["Browser (Thymeleaf + 0build + EventSource)"]
-    ALB["Application Load Balancer (HTTPS / HTTP2)"]
-    CF["CloudFront (CDN + OAC)"]
-    S3["Amazon S3 (Private Avatar Bucket)"]
-    EC2A["EC2 t4g.small #1 (ASG / Docker ARM64)"]
-    EC2B["EC2 t4g.small #2 (ASG / Docker ARM64)"]
-    Valkey["ElastiCache for Valkey (Cache + Pub/Sub + JWT State)"]
-    DB["MySQL (RDS / Managed DB + Flyway)"]
+    Browser["브라우저"]
 
-    Browser -->|"SSR / REST / SSE"| ALB
-    Browser -->|"Avatar Image GET"| CF
-    CF -->|"OAC Signed Fetch"| S3
-    ALB --> EC2A
-    ALB --> EC2B
-    EC2A --> DB
-    EC2B --> DB
-    EC2A --> Valkey
-    EC2B --> Valkey
-    EC2A -->|"S3 PutObject"| S3
-    EC2B -->|"S3 PutObject"| S3
+    subgraph AWS["AWS"]
+        ALB["내부 Application Load Balancer"]
+        subgraph ASG["EC2 Auto Scaling 그룹 · t4g.small 인스턴스 2대"]
+            App["Docker · Spring Boot"]
+        end
+        RDS["Amazon RDS for MySQL<br/>회원 정보 · 채팅 메시지"]
+        Valkey["ElastiCache for Valkey<br/>캐시 · 활성 세션 · Pub/Sub"]
+        CF["CloudFront<br/>HTTPS · HTTP/2"]
+        S3["Amazon S3<br/>아바타 저장용 비공개 버킷"]
+        CW["CloudWatch Logs"]
+    end
+
+    Browser <-->|"HTTPS"| CF
+    CF <-->|"VPC 오리진 · SSR · REST · SSE"| ALB
+    ALB <-->|"요청 · 응답 · SSE 스트림"| App
+    App <-->|"JPA · QueryDSL"| RDS
+    App <-->|"캐시 · 세션 관리 · Pub/Sub"| Valkey
+    App -->|"아바타 업로드 · 삭제"| S3
+    CF -->|"아바타 조회 · OAC 서명"| S3
+    App -.->|"stdout · awslogs"| CW
 ```
 
 ---

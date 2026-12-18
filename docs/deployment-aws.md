@@ -1,8 +1,41 @@
 # Docker 멀티플랫폼 및 AWS 배포 · 운영 가이드
 
-본 문서는 `spring4aws`의 **Docker 멀티플랫폼 빌드(`linux/amd64`, `linux/arm64`)**, `.env` 기반 설정 주입, 그리고 **EC2 `t4g.small` 2대 Auto Scaling + ALB + CloudFront/S3 + ElastiCache(Valkey)** 운영 배포 청사진을 정리합니다.
+## 서울 리전 배포 구성
 
----
+사자굴은 같은 리전의 CloudFormation 스택 세 개를 사용합니다. 아래 순서대로 생성하고 각 스택의 출력을 다음 스택에 전달합니다. 소스에서 직접 빌드하는 수동 배포 방법은 3.2절에 별도로 정리했습니다.
+
+| 스택 | 역할 | 주요 설정 |
+| --- | --- | --- |
+| [lion-data](../deploy/lion-data.yaml) | 회원·대화·세션 저장 | RDS MySQL 8.4 단일 인스턴스, Valkey 단일 노드, JWT 서명 키 |
+| [lion-edge](../deploy/lion-edge.yaml) | 외부 요청 처리 | CloudFront 기본 HTTPS 주소, VPC 오리진, 내부 ALB, 비공개 S3와 OAC |
+| [lion-app](../deploy/lion-app.yaml) | 애플리케이션 실행 | EC2 Auto Scaling 그룹, ARM64 인스턴스 2대, CloudWatch Logs 7일 보관 |
+
+1. 두 가용 영역의 서브넷을 선택합니다. EC2는 패키지와 컨테이너 이미지 다운로드를 위해 퍼블릭 IPv4 주소를 사용하며, 앱 포트는 내부 ALB에서만 접근할 수 있습니다. SSH 인바운드는 열지 않습니다. RDS는 퍼블릭 액세스를 끄고 Valkey는 TLS를 사용합니다.
+2. `lion-edge`에 앱 보안 그룹과 해당 리전의 CloudFront 오리진용 관리형 접두사 목록 ID를 전달합니다. 기본 동작은 캐시를 끄고 쿠키·쿼리·인증 헤더를 전달합니다. `/avatars/*`만 OAC로 S3를 읽습니다.
+3. 검증된 `bootJar`의 SHA-256을 계산하고 `lion-edge`의 버킷에 `releases/<SHA-256>.jar`로 업로드합니다. 이 경로는 CloudFront에서 S3로 전달되지 않습니다. EC2는 파일의 해시를 확인한 뒤 고정된 Corretto 이미지에 읽기 전용으로 마운트합니다.
+4. 첫 배포에만 `InitDatabase=yes`를 지정합니다. EC2가 Secrets Manager에서 관리자 자격 증명을 읽어 해당 데이터베이스 전용 사용자를 만듭니다. 두 대상이 정상 상태가 되면 즉시 `InitDatabase=no`로 스택을 갱신해 해당 권한을 회수합니다. 앱에는 전용 사용자만 전달합니다.
+5. 후속 배포에서는 새 JAR을 업로드하고 `JarSha`를 갱신합니다. 시작 템플릿 변경 후 인스턴스 새로 고침을 진행하고 이전 버전으로 되돌릴 때도 같은 절차를 따릅니다. DB 마이그레이션의 하위 호환성을 먼저 확인합니다.
+
+### CloudFront 종량제와 WAF
+
+이 템플릿은 별도 정액제 구독이나 웹 ACL을 만들지 않습니다. 콘솔에서 직접 만들 때는 **Pay as you go**를 선택하고 WAF 보호를 활성화하지 않습니다. 생성 후 배포의 보안 설정에서 웹 ACL 연결 여부를 확인합니다.
+
+기존 정액제는 웹 ACL 연결이 필수이므로 [AWS의 요금제별 WAF 안내](https://docs.aws.amazon.com/waf/latest/developerguide/cloudfront-features.html)를 확인합니다. 다른 서비스가 공유하는 ACL을 삭제하지 마세요. 연결 해제 후에도 사용하지 않는 ACL과 규칙에 요금이 발생하는지 [WAF 요금표](https://aws.amazon.com/waf/pricing/)에서 확인합니다.
+
+WAF를 연결하지 않으면 관리형 공격 탐지 규칙 및 요청 빈도 제한이 적용되지 않습니다. CloudFront 전송량과 요청 수, ALB, EC2와 퍼블릭 IPv4, 데이터베이스, 캐시, 로그 및 시크릿 비용은 따로 발생합니다. 예상 트래픽에 따라 [정액제 포함 사용량](https://docs.aws.amazon.com/PricingPlanManager/latest/UserGuide/plans.html)도 비교하고 비용 알림을 설정하세요.
+
+서비스를 종료할 때는 `lion-app`, `lion-edge`, `lion-data` 순서로 삭제합니다. 보존된 S3 버킷·객체, RDS 스냅샷, 앱 DB 비밀번호 시크릿은 별도로 비용이 발생할 수 있습니다. 데이터를 보존할지 확인한 뒤 정리합니다.
+
+## 로컬 실행 및 검증
+
+Amazon Corretto 21에서 `./gradlew bootRun`을 실행한 뒤 [로컬 사자굴](http://localhost:8080)에 접속합니다. 기본 설정에서는 서버를 재시작하면 회원 정보와 대화가 초기화됩니다.
+
+```bash
+./gradlew clean check bootJar
+node --test src/test/js/*.test.cjs
+docker build -t spring4aws:1.0.0 .
+docker run --rm -p 127.0.0.1:8080:8080 -e SPRING_PROFILES_ACTIVE=local spring4aws:1.0.0
+```
 
 ## 1. Docker 멀티플랫폼 빌드 전략
 
@@ -66,7 +99,7 @@ docker buildx build \
 | EC2 내 직접 `docker build` | Gradle + QueryDSL APT 시 OOM 위험 매우 높음 | **2 GiB Swap 병행 시 안정적 빌드 가능** |
 | 런타임 안정성 (JVM + OS) | 빠듯함 (SSE 동시 연결 시 GC 압박) | 여유 있음 (`-XX:MaxRAMPercentage=70.0`) |
 
-### 3.2 EC2 배포와 롤백
+### 3.2 수동 배포와 롤백 (호스트에서 소스 빌드)
 
 Linux 호스트에 Docker, Bash, `flock`을 설치하고 배포할 버전을 체크아웃합니다. 인스턴스 역할에 아래 S3 및 로그 권한을 부여합니다. 컨테이너에서 인스턴스 역할을 사용할 수 있도록 IMDSv2 설정과 네트워크를 확인합니다.
 
@@ -81,17 +114,17 @@ Linux 호스트에 Docker, Bash, `flock`을 설치하고 배포할 버전을 체
 
 멀티플랫폼 검증 명령은 빌드 캐시만 생성합니다. 호스트에서 실행할 이미지는 배포 스크립트가 해당 아키텍처로 빌드합니다.
 
-### 3.3 Auto Scaling Group & ALB 설정 포인트
+### 3.3 CloudFormation의 Auto Scaling 그룹과 ALB 설정
 
-- **ASG**: 2개 가용 영역(AZ)에 분산, `Min=2 / Desired=2 / Max=4`.
-- **ALB Listener**: HTTPS(443, ACM 인증서, **HTTP/2 활성화** — 브라우저 SSE 동시 연결 제한 완화) + HTTP(80 → 443 리다이렉트).
+- **ASG**: 2개 가용 영역(AZ)에 분산, `Min=2 / Desired=2 / Max=2`.
+- **ALB Listener**: 내부 HTTP 80. 외부 HTTPS와 HTTP/2는 CloudFront에서 처리합니다.
 - **Target Group**:
   - Protocol/Port: `HTTP : 8080`
   - Health Check Path: `/actuator/health` (Actuator는 `health` 엔드포인트만 노출, `prod`에서 `show-details=never`, 프로브 활성화: [ADR-0012](./adr/0012-observability-actuator-logback-and-di-convention.md))
   - Deregistration Delay: 30~60초 (배포 시 기존 연결 정리)
 - **컨테이너 로깅**: `logback-spring.xml`(`prod` 프로파일)에서 `stdout` 단일 라인 구조화 포맷으로 출력하고, Docker 내장 **`awslogs` 로깅 드라이버**(`mode=non-blocking`)를 통해 추가 에이전트 메모리 부담 없이 CloudWatch Logs(`/spring4aws/prod/app`)로 전송합니다.
-- **ALB Idle Timeout**: 기본 60초 대신 **120~300초**로 상향하고, 서버는 25~30초마다 SSE Heartbeat 이벤트를 전송해 연결이 끊어지지 않게 유지합니다.
-- **보안 그룹 & `X-Forwarded-*` 전제조건**: 애플리케이션이 `server.forward-headers-strategy=framework`를 사용하므로, EC2 인스턴스의 `8080` 포트는 **반드시 ALB 보안 그룹으로부터의 인바운드만 허용**해야 합니다(퍼블릭 직접 접근 차단으로 `X-Forwarded-For`/`Proto` 스푸핑 방지).
+- **ALB Idle Timeout**: 180초로 설정하고, 서버는 25초마다 SSE Heartbeat 이벤트를 전송해 연결이 끊어지지 않게 유지합니다.
+- **프록시 헤더** — EC2의 8080 포트에는 ALB 보안 그룹만 접근할 수 있습니다. CloudFront에서 HTTPS를 종료하므로 앱은 전달된 프로토콜 헤더를 신뢰하지 않고 상대 경로 리다이렉트를 사용합니다.
 - **운영 프로파일 강제**: Docker 컨테이너 실행 시 `.env` 또는 `ENV`로 `SPRING_PROFILES_ACTIVE=prod`와 강력한 `JWT_SECRET`을 반드시 지정합니다(`prod`에서는 `JWT_SECRET` 누락 시 기동 즉시 fail-fast).
 - **Sticky Session**: HttpOnly JWT + Valkey Pub/Sub 구조로 완전 무상태이므로 **불필요(비활성화)**.
 
@@ -111,7 +144,7 @@ Linux 호스트에 Docker, Bash, `flock`을 설치하고 배포할 버전을 체
 ## 5. ElastiCache for Valkey 구성
 
 - **엔진**: ElastiCache for Valkey (Redis 호환 프로토콜 RESP).
-- **네트워크**: EC2와 동일 VPC 내 프라이빗 서브넷 배치, 보안 그룹은 EC2 보안 그룹의 TCP `6379` 인바운드만 허용.
+- **네트워크**: EC2와 동일한 VPC에서 사설 IP 사용, 보안 그룹은 EC2 보안 그룹의 TCP `6379` 인바운드만 허용.
 - **용도**:
   1. Spring Cache (`@Cacheable` / `@CacheEvict`: 회원 프로필 및 아바타 URL 캐싱)
   2. 실시간 채팅 Pub/Sub (`chat:lounge` 채널 — EC2 2대 간 SSE 메시지 팬아웃)

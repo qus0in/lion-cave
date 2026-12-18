@@ -1,0 +1,149 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  Subnets: {Type: 'List<AWS::EC2::Subnet::Id>'}
+  AppSG: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  Targets: {Type: String}
+  Bucket: {Type: String}
+  Url: {Type: String, AllowedPattern: 'https://[a-z0-9.-]+\.cloudfront\.net'}
+  DbHost: {Type: String}
+  CacheHost: {Type: String}
+  JwtSecret: {Type: String}
+  DbSecret: {Type: String}
+  InitDatabase: {Type: String, AllowedValues: ['yes', 'no'], Default: 'no'}
+  JarSha: {Type: String, AllowedPattern: '[a-f0-9]{64}'}
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+Conditions:
+  Bootstrap: !Equals [!Ref InitDatabase, 'yes']
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /spring4aws/prod/app
+      RetentionInDays: 7
+  Password:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      GenerateSecretString: {PasswordLength: 40, ExcludePunctuation: true}
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub 'arn:aws:s3:::${Bucket}/avatars/*'
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:aws:s3:::${Bucket}/releases/${JarSha}.jar'
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref Password
+                  - !Ref JwtSecret
+                  - !If [Bootstrap, !Ref DbSecret, !Ref 'AWS::NoValue']
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+  Launch:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref Ami
+        InstanceType: t4g.small
+        CreditSpecification: {CpuCredits: standard}
+        IamInstanceProfile: {Arn: !GetAtt InstanceProfile.Arn}
+        MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 2}
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            Groups: [!Ref AppSG]
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: {VolumeType: gp3, VolumeSize: 12, Encrypted: true, DeleteOnTermination: true}
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euo pipefail
+            trap 'echo "lion bootstrap failed on line $LINENO" >/dev/console' ERR
+            export AWS_DEFAULT_REGION=${AWS::Region}
+            dnf install -y docker jq mariadb105
+            systemctl enable --now docker
+            install -d -m 755 /opt/lion
+            cd /opt/lion
+            aws s3 cp s3://${Bucket}/releases/${JarSha}.jar app.jar --only-show-errors
+            echo '${JarSha}  app.jar' | sha256sum -c -
+            chmod 644 app.jar
+            image=amazoncorretto:21-headless@sha256:51b9de15f321a9b54c5f1726db26139a244ab724a304b8c58ee0b5ca50be9611
+            docker pull "$image"
+            umask 077
+            secret() { aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text; }
+            dbpass=$(secret '${Password}')
+            jwt=$(secret '${JwtSecret}')
+            if ! MYSQL_PWD="$dbpass" mysql --ssl -h '${DbHost}' -u lionapp spring4aws -e 'SELECT 1' 2>/dev/null; then
+              master=$(secret '${DbSecret}' | jq -er .password)
+              MYSQL_PWD="$master" mysql --ssl -h '${DbHost}' -u lionadmin <<SQL
+            CREATE USER IF NOT EXISTS 'lionapp'@'%' IDENTIFIED BY '$dbpass' REQUIRE SSL;
+            GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES ON spring4aws.* TO 'lionapp'@'%';
+            SQL
+              unset master
+            fi
+            cat >/run/lion.env <<ENV
+            SPRING_PROFILES_ACTIVE=prod
+            SERVER_FORWARD_HEADERS_STRATEGY=none
+            SERVER_TOMCAT_USE_RELATIVE_REDIRECTS=true
+            DB_URL=jdbc:mysql://${DbHost}:3306/spring4aws?sslMode=REQUIRED&serverTimezone=UTC
+            DB_USERNAME=lionapp
+            DB_PASSWORD=$dbpass
+            JWT_SECRET=$jwt
+            AWS_REGION=${AWS::Region}
+            AWS_S3_BUCKET=${Bucket}
+            CLOUDFRONT_BASE_URL=${Url}
+            VALKEY_HOST=${CacheHost}
+            VALKEY_SSL_ENABLED=true
+            AUTH_COOKIE_SECURE=true
+            ENV
+            docker run -d --name spring4aws --restart unless-stopped --env-file /run/lion.env \
+              --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges \
+              --log-driver awslogs --log-opt awslogs-region=${AWS::Region} --log-opt awslogs-group=${Logs} \
+              --log-opt mode=non-blocking --log-opt max-buffer-size=4m \
+              --health-cmd='curl -fsS http://localhost:8080/actuator/health || exit 1' \
+              --health-interval=15s --health-start-period=90s \
+              -v /opt/lion/app.jar:/app.jar:ro -p 8080:8080 "$image" \
+              java -XX:MaxRAMPercentage=65 -XX:+UseG1GC -jar /app.jar
+            rm -f /run/lion.env
+            echo 'lion container launched' >/dev/console
+  Fleet:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      MinSize: '2'
+      MaxSize: '2'
+      DesiredCapacity: '2'
+      HealthCheckType: ELB
+      HealthCheckGracePeriod: 900
+      VPCZoneIdentifier: !Ref Subnets
+      TargetGroupARNs: [!Ref Targets]
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Launch
+        Version: !GetAtt Launch.LatestVersionNumber
+      Tags:
+        - {Key: Name, Value: lion-cave, PropagateAtLaunch: true}
+Outputs:
+  Fleet: {Value: !Ref Fleet}
+  Role: {Value: !Ref Role}
